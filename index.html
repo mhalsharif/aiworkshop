@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Workshop: From Neurons to Agents</title>
+<meta name="description" content="Ten sessions from the fundamentals of neural networks to today's AI agents: slides, worksheets with answers, interactive apps, notebooks, videos and the papers behind them.">
+<link rel="canonical" href="https://mhalsharif.github.io/aiworkshop/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="AI Workshop: From Neurons to Agents">
+<meta property="og:description" content="Ten sessions from the fundamentals of neural networks to today's AI agents, by Dr. Muhammad Alsharif.">
+<meta property="og:url" content="https://mhalsharif.github.io/aiworkshop/">
+<meta property="og:image" content="https://mhalsharif.github.io/aiworkshop/assets/cover.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<style>
+@font-face { font-family: "Caladea"; font-weight: 700; font-display: swap; src: url(assets/fonts/caladea-latin-700-normal.woff2) format("woff2"); }
+@font-face { font-family: "Caladea"; font-weight: 400; font-display: swap; src: url(assets/fonts/caladea-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: "Source Sans 3"; font-weight: 200 900; font-display: swap; src: url(assets/fonts/source-sans-3-latin-wght-normal.woff2) format("woff2"); }
+
+/* The colours are the slides' own: ink covers, crimson and teal neurons, navy output, amber answers. */
+:root {
+  --ink: #1a1a2e;
+  --paper: #ffffff;
+  --wash: #f3f5f8;
+  --rule: #d6dae2;
+  --muted: #5a6172;
+  --navy: #003d5b;
+  --amber: #e0922f;
+  --amber-ink: #8a5510;
+  --serif: "Caladea", Cambria, Georgia, serif;
+  --sans: "Source Sans 3", "Segoe UI", system-ui, sans-serif;
+  color-scheme: light;
+}
+*, *::before { box-sizing: border-box; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 400 1.0625rem/1.5 var(--sans); }
+.wrap { max-width: 1280px; margin: 0 auto; padding: 0 28px; }
+h1, h2, h3 { font-family: var(--serif); font-weight: 700; margin: 0; text-wrap: balance; }
+h2 { font-size: 2.125rem; line-height: 1.15; }
+p { margin: 0; text-wrap: pretty; }
+ul, ol { margin: 0; padding: 0; list-style: none; }
+a { color: var(--navy); text-underline-offset: .18em; text-decoration-thickness: 1px; }
+a:hover { text-decoration-thickness: 2px; }
+:focus-visible { outline: 3px solid var(--amber); outline-offset: 3px; border-radius: 2px; }
+.by { color: var(--muted); }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* cover */
+.cover { position: relative; overflow: hidden; color: #fff; background: #003450; background-image: radial-gradient(46% 78% at 78% 46%, rgba(0,151,172,.46), rgba(0,151,172,0) 72%), radial-gradient(70% 60% at 8% 0%, rgba(48,99,142,.75), rgba(48,99,142,0) 70%), linear-gradient(180deg, #003a5a 0%, #00324c 55%, #00263b 100%); }
+.top { position: relative; z-index: 2; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 26px; padding-top: 20px; font-size: 1.0625rem; }
+.top a { text-decoration: none; color: #fff; }
+.top a:hover { text-decoration: underline; }
+.intro { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1.09fr) minmax(0, 1fr); column-gap: 36px; align-items: center; padding: 10px 0 40px; }
+.cover h1 { font-size: clamp(3rem, 5.6vw, 5.125rem); line-height: 1; letter-spacing: -.012em; }
+.sub { margin-top: 12px; font: 400 clamp(1.5rem, 2.5vw, 2.25rem)/1.2 var(--serif); color: #ffc163; }
+.name { margin-top: 20px; font-size: 1.25rem; font-weight: 700; }
+.aff { margin-top: 2px; font-size: 1.125rem; color: #b9d6e1; }
+.nb { white-space: nowrap; }
+.aim { font-size: 1.1875rem; line-height: 1.5; color: #e2eef3; max-width: 34em; }
+.aff + .aim { margin-top: 24px; }
+.aim + .aim { margin-top: 10px; }
+
+/* the five stages, as one cloud of light */
+#stages { text-align: center; }
+#stages canvas { display: block; width: 100%; height: 396px; }
+.st-text { min-height: 58px; }
+.st-name { font: 700 1.5rem/1.2 var(--serif); color: #fff; }
+.st-does { color: #b9d6e1; margin-top: 2px; }
+.st-dots { display: flex; justify-content: center; align-items: center; gap: 2px; margin-top: 8px; }
+.st-dots button { width: 26px; height: 26px; padding: 0; background: none; border: 0; cursor: pointer; }
+.st-dots button::before { content: ""; display: block; width: 9px; height: 9px; margin: auto; border-radius: 50%; background: #5f8ea3; }
+.st-dots button[aria-current="true"]::before { background: #ffc163; }
+.st-dots #st-btn { width: auto; margin-left: 8px; font: 600 .9375rem/1 var(--sans); color: #b9d6e1; text-decoration: underline; text-underline-offset: .18em; }
+.st-dots #st-btn::before { content: none; }
+.cover a:focus-visible, .cover button:focus-visible { outline-color: #ffc163; }
+
+/* the path */
+.path { position: relative; z-index: 1; display: grid; grid-template-columns: 1.25fr 1fr 1fr 1fr 1fr; padding: 38px 0 10px; }
+.path li { position: relative; padding-right: 18px; }
+.path li::before { content: ""; position: absolute; top: 9px; left: 0; right: 0; border-top: 2px solid #a9afbd; }
+.path li:last-child::before { right: auto; width: 0; }
+.path a { position: relative; display: block; padding-top: 28px; text-decoration: none; color: inherit; }
+.path a::before { content: ""; position: absolute; top: 0; left: 0; width: 20px; height: 20px; border-radius: 50%; background: var(--paper); border: 3px solid var(--amber); }
+.path a:hover::before { background: var(--amber); }
+.path a:hover .pname { text-decoration: underline; text-underline-offset: .18em; }
+.pname { display: block; font: 700 1.3125rem/1.2 var(--serif); }
+.pdoes { display: block; margin-top: 4px; }
+.pses { display: block; color: var(--muted); }
+
+section { padding: 64px 0 0; }
+.lede { margin-top: 10px; font-size: 1.1875rem; color: var(--muted); max-width: 52em; text-wrap: balance; }
+
+/* sessions */
+.ses { width: 100%; border-collapse: collapse; margin-top: 28px; }
+.ses thead th { text-align: left; font-size: 1rem; font-weight: 600; color: var(--muted); padding: 0 16px 8px 0; vertical-align: bottom; }
+.stage th { position: relative; text-align: left; background: var(--wash); padding: 10px 16px 11px 46px; font-weight: 400; border-top: 2px solid var(--ink); }
+.stage th::before { content: ""; position: absolute; left: 16px; top: 50%; width: 20px; height: 20px; margin-top: -9px; border-radius: 50%; border: 3px solid var(--amber); }
+.sname { font: 700 1.3125rem/1.2 var(--serif); margin-right: 10px; }
+.sdoes { color: var(--muted); }
+.ses tbody { scroll-margin-top: 12px; }
+.ses tr[id] > * { vertical-align: top; text-align: left; padding: 22px 22px 22px 0; border-bottom: 1px solid var(--rule); }
+.ses tbody tr[id]:last-child > * { border-bottom: 0; padding-bottom: 34px; }
+.c-pic { width: 262px; } .c-ses { width: 214px; } .c-ws { width: 102px; } .c-res { width: 222px; } .c-pap { width: 184px; }
+.c-pic a { display: block; line-height: 1.35; }
+.c-pic img { display: block; width: 100%; height: auto; border: 1px solid var(--rule); margin-bottom: 7px; }
+.c-pic a:hover img { border-color: var(--navy); box-shadow: 0 0 0 1px var(--navy); }
+.c-pic .open { font-weight: 600; text-decoration: underline; }
+.c-pic a { text-decoration: none; }
+.c-ses { font-weight: 400; position: relative; }
+.num { display: block; font: 700 1rem/1 var(--sans); color: var(--amber-ink); margin-bottom: 6px; }
+.ttl { display: block; font: 700 1.3125rem/1.22 var(--serif); }
+.q { display: block; margin-top: 6px; color: var(--muted); font-size: 1.0625rem; line-height: 1.4; }
+.c-top li, .c-res li, .c-pap li, .c-ws li { line-height: 1.38; }
+.c-top li + li { margin-top: 5px; }
+.c-res li + li, .c-pap li + li, .c-ws li + li { margin-top: 9px; }
+.c-top li { padding-left: 14px; position: relative; }
+.c-top li::before { content: ""; position: absolute; left: 0; top: .58em; width: 5px; height: 5px; border-radius: 50%; background: var(--rule); box-shadow: inset 0 0 0 5px #a9afbd; }
+.kind { display: block; color: var(--muted); font-size: .9375rem; }
+.c-pap .by { display: block; font-size: .9375rem; }
+a.ans { color: var(--amber-ink); }
+
+/* apps */
+.apps { display: grid; grid-template-columns: minmax(0, 17fr) minmax(0, 11fr); gap: 34px 44px; margin-top: 28px; }
+.apps .big { grid-row: span 2; }
+.apps a { display: block; text-decoration: none; color: inherit; }
+.apps img { display: block; width: 100%; height: auto; border: 1px solid var(--rule); }
+.apps a:hover img { border-color: var(--navy); box-shadow: 0 0 0 1px var(--navy); }
+.apps h3 { margin-top: 14px; font-size: 1.3125rem; line-height: 1.25; color: var(--navy); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .18em; }
+.apps a:hover h3 { text-decoration-thickness: 2px; }
+.apps p { margin-top: 5px; max-width: 40em; }
+
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 56px 64px; }
+.items { margin-top: 20px; }
+.items li { padding: 14px 0; border-top: 1px solid var(--rule); }
+.items li > a { font-weight: 600; font-size: 1.125rem; }
+.items .by, .items p { display: block; margin-top: 2px; }
+
+/* papers */
+.papers { margin-top: 28px; columns: 2; column-gap: 64px; }
+.yr { display: grid; grid-template-columns: 74px minmax(0, 1fr); break-inside: avoid; padding: 10px 0; border-top: 1px solid var(--rule); }
+.yr h3 { font-size: 1.25rem; line-height: 1.25; font-variant-numeric: lining-nums tabular-nums; }
+.yr li { line-height: 1.38; } .yr li + li { margin-top: 9px; }
+.in { color: var(--amber-ink); white-space: nowrap; }
+
+.end { margin-top: 76px; background: var(--wash); border-top: 1px solid var(--rule); padding: 38px 0 46px; }
+.end h2 { font-size: 1.5rem; }
+.end p { margin-top: 10px; max-width: 62em; }
+
+@media (max-width: 1080px) {
+  .ses, .ses tbody, .ses tr, .ses td, .ses th { display: block; width: auto; }
+  .ses thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .ses tr[id] { display: grid; grid-template-columns: 250px minmax(0, 1fr) minmax(0, 1fr); gap: 16px 28px; padding: 24px 0; border-bottom: 1px solid var(--rule); }
+  .ses tr[id] > *, .ses tbody tr[id]:last-child > * { padding: 0; border: 0; }
+  .c-pic { grid-area: 1 / 1; } .c-ses { grid-area: 1 / 2; } .c-top { grid-area: 1 / 3; }
+  .c-ws { grid-area: 2 / 1; } .c-res { grid-area: 2 / 2; } .c-pap { grid-area: 2 / 3; }
+  .c-ws ul { display: flex; gap: 20px; } .c-ws li + li { margin: 0; }
+  .ses td[data-label]:not([data-label=""])::before { content: attr(data-label); display: block; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+  .c-res[data-label=""] { display: none; }
+  .c-res[data-label=""] + .c-pap { grid-column: 2 / span 2; }
+}
+@media (max-width: 900px) {
+  .intro { grid-template-columns: minmax(0, 1fr); row-gap: 14px; padding: 34px 0 32px; }
+  #stages canvas { height: 340px; }
+  .path { grid-template-columns: 1fr; gap: 16px; }
+  .path li::before { top: 8px; left: 9px; right: auto; bottom: -20px; border-top: 0; border-left: 2px solid #a9afbd; }
+  .path li:last-child::before { display: none; }
+  .path a { padding: 0 0 0 34px; }
+  .apps, .two { grid-template-columns: minmax(0, 1fr); }
+  .papers { columns: 1; }
+}
+@media (max-width: 720px) {
+  .wrap { padding: 0 18px; }
+  .top { justify-content: flex-start; gap: 4px 18px; }
+  h2 { font-size: 1.8125rem; }
+  section { padding-top: 52px; }
+  .ses tr[id] { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .ses tr[id] > *, .c-res[data-label=""] + .c-pap { grid-area: auto / 1; }
+  .ses .c-ses { order: -1; }
+  #stages canvas { height: 290px; }
+  .yr { grid-template-columns: 60px minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+@media print {
+  .top, .st-dots { display: none; }
+  .ses tr, .yr { break-inside: avoid; }
+}
+</style>
+</head>
+<body>
+<header class="cover">
+  <div class="wrap">
+    <nav class="top" aria-label="On this page"><a href="#sessions">Sessions</a><a href="#apps">Apps</a><a href="#notebooks">Notebooks</a><a href="#videos">Videos</a><a href="#papers">Papers</a></nav>
+    <div class="intro">
+      <div>
+        <h1>AI Workshop</h1>
+        <p class="sub">From Neurons to Agents</p>
+        <p class="name">Dr. Muhammad Alsharif</p>
+        <p class="aff">King Abdulaziz University</p>
+        <p class="aim">The goal is to get up to date with AI research by starting from the fundamentals.</p>
+        <p class="aim">Ten sessions go from a neural network small enough to compute by hand, through GPT, to the models that follow instructions, reason step by step and use tools.</p>
+      </div>
+      <div id="stages">
+        <canvas role="img" aria-label="Animation: one picture seen from further and further away. A network with one hidden layer is the MLP of a transformer block, next to attention. The block is one of the 12 blocks of a GPT, which reads “The animal didn’t cross the street because it” and predicts “was”. A model like it works as an agent, in a loop with tools: think, act, observe."></canvas>
+        <div class="st-text"><p class="st-name" id="st-name">A network with one hidden layer</p><p class="st-does" id="st-does">weighted sums, then activations</p></div>
+        <div class="st-dots"><button type="button" aria-label="Show the network with one hidden layer"></button><button type="button" aria-label="Show one transformer block"></button><button type="button" aria-label="Show the GPT"></button><button type="button" aria-label="Show the agent"></button><button type="button" id="st-btn" hidden>Pause</button></div>
+      </div>
+    </div>
+  </div>
+</header>
+<div class="wrap">
+    <ol class="path" aria-label="The path of the workshop"><li><a href="#nn"><span class="pname">Neural networks by hand</span><span class="pdoes">forward pass, loss, backward pass, update</span><span class="pses">Sessions 1 to 4</span></a></li><li><a href="#base"><span class="pname">Base model</span><span class="pdoes">predicts the next word</span><span class="pses">Sessions 5 to 7</span></a></li><li><a href="#assistant"><span class="pname">Assistant</span><span class="pdoes">follows instructions</span><span class="pses">Session 8</span></a></li><li><a href="#thinker"><span class="pname">Thinker</span><span class="pdoes">works step by step</span><span class="pses">Session 9</span></a></li><li><a href="#agent"><span class="pname">Agent</span><span class="pdoes">uses documents and tools</span><span class="pses">Session 10</span></a></li></ol>
+</div>
+
+<main>
+<section id="sessions"><div class="wrap">
+  <h2>Sessions</h2>
+  <p class="lede">Every session has slides, a worksheet to solve by hand, and its answer key.</p>
+  <table class="ses">
+    <thead><tr><th scope="col">Slides</th><th scope="col">Session</th><th scope="col">Topics</th><th scope="col">Worksheet</th><th scope="col">Apps, notebooks and videos</th><th scope="col">Key papers</th></tr></thead>
+      <tbody id="nn">
+        <tr class="stage"><th colspan="6" scope="rowgroup"><span class="sname">Neural networks by hand</span> <span class="sdoes">forward pass, loss, backward pass, update</span></th></tr>
+        <tr id="session-1">
+          <td class="c-pic"><a href="slides/session1_slides.pdf" target="_blank" rel="noopener"><img src="assets/slides/session1.webp" width="800" height="500" alt="Session 1’s network beside its matrix form: weights times inputs, plus biases" loading="lazy"><span class="open">Slides</span> <span class="by">53 pages, PDF</span></a></td>
+          <th scope="row" class="c-ses"><span class="num">1</span><span class="ttl">The forward pass</span><span class="q">How does a network get its answer?</span></th>
+          <td class="c-top"><ul><li>Weighted sums, biases and activations</li><li>A whole network computed by hand</li><li>XOR, and why a hidden layer matters</li><li>The same network in matrices, then PyTorch</li></ul></td>
+          <td class="c-ws" data-label="Worksheet"><ul><li><a href="worksheets/session1_worksheet.pdf" target="_blank" rel="noopener">Questions<span class="vh">, session 1 worksheet</span></a></li><li><a class="ans" href="worksheets/session1_worksheet_answers.pdf" target="_blank" rel="noopener">Answers<span class="vh">, session 1 worksheet</span></a></li></ul></td>
+          <td class="c-res" data-label="Apps, notebooks and videos"><ul><li><span class="kind">App</span> <a href="https://claude.ai/artifact/AzmNdxmkUBhBuLrDPmhWc3" target="_blank" rel="noopener">Neural Network Tracer</a></li><li><span class="kind">Video</span> <a href="https://www.youtube.com/watch?v=aircAruvnKk" target="_blank" rel="noopener">But what is a neural network?</a></li></ul></td>
+          <td class="c-pap" data-label="Key papers"><ul><li><a href="https://mlanthology.org/icml/2010/nair2010icml-rectified/" target="_blank" rel="noopener">ReLU</a> <span class="by">Nair and Hinton, 2010</span></li><li><a href="https://doi.org/10.1037/h0042519" target="_blank" rel="noopener">The perceptron</a> <span class="by">Rosenblatt, 1958</span></li></ul></td>
+        </tr>
+        <tr id="session-2">
+          <td class="c-pic"><a href="slides/session2_slides.pdf" target="_blank" rel="noopener"><img src="assets/slides/session2.webp" width="800" height="500" alt="The squared error drawn as a curve, lowest where the prediction meets the target" loading="lazy"><span class="open">Slides</span> <span class="by">30 pages, PDF</span></a></td>
+          <th scope="row" class="c-ses"><span class="num">2</span><span class="ttl">The loss function</span><span class="q">How wrong is the network?</span></th>
+          <td class="c-top"><ul><li>Regression, binary and multi-class answers</li><li>Squared error</li><li>Sigmoid, softmax and cross-entropy</li><li>From the loss of one example to the cost of all</li></ul></td>
+          <td class="c-ws" data-label="Worksheet"><ul><li><a href="worksheets/session2_worksheet.pdf" target="_blank" rel="noopener">Questions<span class="vh">, session 2 worksheet</span></a></li><li><a class="ans" href="worksheets/session2_worksheet_answers.pdf" target="_blank" rel="noopener">Answers<span class="vh">, session 2 worksheet</span></a></li></ul></td>
+          <td class="c-res" data-label="Apps, notebooks and videos"><ul><li><span class="kind">App</span> <a href="https://claude.ai/artifact/AzmNdxmkUBhBuLrDPmhWc3" target="_blank" rel="noopener">Neural Network Tracer</a></li></ul></td>
+          <td class="c-pap" data-label="Key papers"><ul><li><a href="https://doi.org/10.1007/978-3-642-76153-9_28" target="_blank" rel="noopener">Softmax</a> <span class="by">Bridle, 1990</span></li></ul></td>
+        </tr>
+        <tr id="session-3">
+          <td class="c-pic"><a href="slides/session3_slides.pdf" target="_blank" rel="noopener"><img src="assets/slides/session3.webp" width="800" height="500" alt="Session 1’s network with the gradient of every weight and bias" loading="lazy"><span class="open">Slides</span> <span class="by">80 pages, PDF</span></a></td>
+          <th scope="row" class="c-ses"><span class="num">3</span><span class="ttl">The backward pass</span><span class="q">Which way is downhill?</span></th>
+          <td class="c-top"><ul><li>Derivatives from the beginning</li><li>The chain rule on a chain of boxes</li><li>All nine gradients of the network, by hand</li><li>The same gradients from PyTorch in one line</li></ul></td>
+          <td class="c-ws" data-label="Worksheet"><ul><li><a href="worksheets/session3_worksheet.pdf" target="_blank" rel="noopener">Questions<span class="vh">, session 3 worksheet</span></a></li><li><a class="ans" href="worksheets/session3_worksheet_answers.pdf" target="_blank" rel="noopener">Answers<span class="vh">, session 3 worksheet</span></a></li></ul></td>
+          <td class="c-res" data-label="Apps, notebooks and videos"><ul><li><span class="kind">App</span> <a href="https://claude.ai/artifact/AzmNdxmkUBhBuLrDPmhWc3" target="_blank" rel="noopener">Neural Network Tracer</a></li></ul></td>
+          <td class="c-pap" data-label="Key papers"><ul><li><a href="https://doi.org/10.1038/323533a0" target="_blank" rel="noopener">Backpropagation</a> <span class="by">Rumelhart, Hinton and Williams, 1986</span></li><li><a href="https://arxiv.org/abs/1502.05767" target="_blank" rel="noopener">Automatic differentiation</a> <span class="by">Baydin et al., 2015</span></li></ul></td>
+        </tr>
+        <tr id="session-4">
+          <td class="c-pic"><a href="slides/session4_slides.pdf" target="_blank" rel="noopener"><img src="assets/slides/session4.webp" width="800" height="500" alt="Two paths of gradient descent on the same loss landscape, from the side and from above" loading="lazy"><span class="open">Slides</span> <span class="by">75 pages, PDF</span></a></td>
+          <th scope="row" class="c-ses"><span class="num">4</span><span class="ttl">The weight update</span><span class="q">How does the network learn?</span></th>
+          <td class="c-top"><ul><li>Gradient descent and the learning rate</li><li>Mini-batches and epochs</li><li>Momentum, Adam and learning-rate schedules</li><li>A digit reader trained to 97.3&nbsp;% on new images</li></ul></td>
+          <td class="c-ws" data-label="Worksheet"><ul><li><a href="worksheets/session4_worksheet.pdf" target="_blank" rel="noopener">Questions<span class="vh">, session 4 worksheet</span></a></li><li><a class="ans" href="worksheets/session4_worksheet_answers.pdf" target="_blank" rel="noopener">Answers<span class="vh">, session 4 worksheet</span></a></li></ul></td>
+          <td class="c-res" data-label="Apps, notebooks and videos"><ul><li><span class="kind">App</span> <a href="https://claude.ai/artifact/AWpWpnfBuuqYLLmh5Kgjdv" target="_blank" rel="noopener">Handwritten Digit Network Trainer</a></li><li><span class="kind">Notebook</span> <a href="https://colab.research.google.com/drive/1RzVNV2XIGdBMNguCKxYnhCe9qjK1v57T?usp=sharing" target="_blank" rel="noopener">Handwritten digits in PyTorch</a></li></ul></td>
+          <td class="c-pap" data-label="Key papers"><ul><li><a href="https://arxiv.org/abs/1412.6980" target="_blank" rel="noopener">Adam</a> <span class="by">Kingma and Ba, 2014</span></li><li><a href="https://doi.org/10.1016/0041-5553(64)90137-5" target="_blank" rel="noopener">Momentum</a> <span class="by">Polyak, 1964</span></li><li><a href="https://arxiv.org/abs/1708.07120" target="_blank" rel="noopener">One cycle</a> <span class="by">Smith and Topin, 2017</span></li></ul></td>
+        </tr>
+      </tbody>
+      <tbody id="base">
+        <tr class="stage"><th colspan="6" scope="rowgroup"><span class="sname">Base model</span> <span class="sdoes">predicts the next word</span></th></tr>
+        <tr id="session-5">
+          <td class="c-pic"><a href="slides/session5_slides.pdf" target="_blank" rel="noopener"><img src="assets/slides/session5.webp" width="800" height="500" alt="GPT-2 predicting the next token at every position of a sentence in one pass" loading="lazy"><span class="open">Slides</span> <span class="by">50 pages, PDF</span></a></td>
+          <th scope="row" class="c-ses"><span class="num">5</span><span class="ttl">Generative Pre-trained Transformer (GPT)</span><span class="q">How does a language model write?</span></th>
+          <td class="c-top"><ul><li>Predicting the next token</li><li>Tokens and embeddings</li><li>Sampling and temperature</li><li>Training and inference, and the causal mask</li></ul></td>
+          <td class="c-ws" data-label="Worksheet"><ul><li><a href="worksheets/session5_worksheet.pdf" target="_blank" rel="noopener">Questions<span class="vh">, session 5 worksheet</span></a></li><li><a class="ans" href="worksheets/session5_worksheet_answers.pdf" target="_blank" rel="noopener">Answers<span class="vh">, session 5 worksheet</span></a></li></ul></td>
+          <td class="c-res" data-label="Apps, notebooks and videos"><ul><li><span class="kind">App</span> <a href="https://poloclub.github.io/transformer-explainer/" target="_blank" rel="noopener">Transformer Explainer</a></li><li><span class="kind">Video</span> <a href="https://www.youtube.com/watch?v=wjZofJX0v4M" target="_blank" rel="noopener">Transformers, the tech behind LLMs</a></li></ul></td>
+          <td class="c-pap" data-label="Key papers"><ul><li><a href="https://cdn.openai.com/better-language-models/language_models_are_unsupervised_multitask_learners.pdf" target="_blank" rel="noopener">GPT-2</a> <span class="by">Radford et al., 2019</span></li><li><a href="https://arxiv.org/abs/2005.14165" target="_blank" rel="noopener">GPT-3</a> <span class="by">Brown et al., 2020</span></li><li><a href="https://arxiv.org/abs/1310.4546" target="_blank" rel="noopener">Word vectors</a> <span class="by">Mikolov et al., 2013</span></li></ul></td>
+        </tr>
+        <tr id="session-6">
+          <td class="c-pic"><a href="slides/session6_slides.pdf" target="_blank" rel="noopener"><img src="assets/slides/session6.webp" width="800" height="500" alt="The attention percentages of one GPT-2 head: the word “it” gives 85 % to “animal”" loading="lazy"><span class="open">Slides</span> <span class="by">50 pages, PDF</span></a></td>
+          <th scope="row" class="c-ses"><span class="num">6</span><span class="ttl">Attention</span><span class="q">How do the words of a text share information?</span></th>
+          <td class="c-top"><ul><li>Queries, keys and values</li><li>The attention formula, computed by hand</li><li>A real head of GPT-2 on a real sentence</li><li>Many heads, and why the context has a limit</li></ul></td>
+          <td class="c-ws" data-label="Worksheet"><ul><li><a href="worksheets/session6_worksheet.pdf" target="_blank" rel="noopener">Questions<span class="vh">, session 6 worksheet</span></a></li><li><a class="ans" href="worksheets/session6_worksheet_answers.pdf" target="_blank" rel="noopener">Answers<span class="vh">, session 6 worksheet</span></a></li></ul></td>
+          <td class="c-res" data-label="Apps, notebooks and videos"><ul><li><span class="kind">App</span> <a href="https://poloclub.github.io/transformer-explainer/" target="_blank" rel="noopener">Transformer Explainer</a></li><li><span class="kind">Video</span> <a href="https://www.youtube.com/watch?v=eMlx5fFNoYc" target="_blank" rel="noopener">Attention in transformers, step-by-step</a></li></ul></td>
+          <td class="c-pap" data-label="Key papers"><ul><li><a href="https://arxiv.org/abs/1706.03762" target="_blank" rel="noopener">The transformer</a> <span class="by">Vaswani et al., 2017</span></li><li><a href="https://arxiv.org/abs/1409.0473" target="_blank" rel="noopener">The first attention</a> <span class="by">Bahdanau, Cho and Bengio, 2014</span></li></ul></td>
+        </tr>
+        <tr id="session-7">
+          <td class="c-pic"><a href="slides/session7_slides.pdf" target="_blank" rel="noopener"><img src="assets/slides/session7.webp" width="800" height="500" alt="The MLP of one GPT-2 block at work on one token" loading="lazy"><span class="open">Slides</span> <span class="by">43 pages, PDF</span></a></td>
+          <th scope="row" class="c-ses"><span class="num">7</span><span class="ttl">GPT-2: an end-to-end walk-through</span><span class="q">What happens to a text, step by step?</span></th>
+          <td class="c-top"><ul><li>Position vectors, LayerNorm and skip connections</li><li>The MLP inside each block</li><li>What GPT-2 would guess after every block</li><li>The whole model written in PyTorch</li></ul></td>
+          <td class="c-ws" data-label="Worksheet"><ul><li><a href="worksheets/session7_worksheet.pdf" target="_blank" rel="noopener">Questions<span class="vh">, session 7 worksheet</span></a></li><li><a class="ans" href="worksheets/session7_worksheet_answers.pdf" target="_blank" rel="noopener">Answers<span class="vh">, session 7 worksheet</span></a></li></ul></td>
+          <td class="c-res" data-label="Apps, notebooks and videos"><ul><li><span class="kind">Notebook</span> <a href="https://colab.research.google.com/drive/1jWrjn3suhOyrDotgHCGWs2_pTo_RomnQ?usp=sharing" target="_blank" rel="noopener">Build GPT-2 in PyTorch</a></li><li><span class="kind">App</span> <a href="https://poloclub.github.io/transformer-explainer/" target="_blank" rel="noopener">Transformer Explainer</a></li><li><span class="kind">Video</span> <a href="https://www.youtube.com/watch?v=9-Jl0dxWQs8" target="_blank" rel="noopener">How might LLMs store facts</a></li></ul></td>
+          <td class="c-pap" data-label="Key papers"><ul><li><a href="https://cdn.openai.com/better-language-models/language_models_are_unsupervised_multitask_learners.pdf" target="_blank" rel="noopener">GPT-2</a> <span class="by">Radford et al., 2019</span></li><li><a href="https://arxiv.org/abs/1607.06450" target="_blank" rel="noopener">LayerNorm</a> <span class="by">Ba, Kiros and Hinton, 2016</span></li><li><a href="https://arxiv.org/abs/1512.03385" target="_blank" rel="noopener">Skip connections</a> <span class="by">He et al., 2015</span></li></ul></td>
+        </tr>
+      </tbody>
+      <tbody id="assistant">
+        <tr class="stage"><th colspan="6" scope="rowgroup"><span class="sname">Assistant</span> <span class="sdoes">follows instructions</span></th></tr>
+        <tr id="session-8">
+          <td class="c-pic"><a href="slides/session8_slides.pdf" target="_blank" rel="noopener"><img src="assets/slides/session8.webp" width="800" height="500" alt="The three stages from a base model to InstructGPT" loading="lazy"><span class="open">Slides</span> <span class="by">54 pages, PDF</span></a></td>
+          <th scope="row" class="c-ses"><span class="num">8</span><span class="ttl">The assistant</span><span class="q">How does a base model learn to follow instructions?</span></th>
+          <td class="c-top"><ul><li>Pretraining and what GPT-3 read</li><li>Supervised fine-tuning (SFT)</li><li>A reward model learned from people’s rankings</li><li>RLHF, DPO and LoRA</li></ul></td>
+          <td class="c-ws" data-label="Worksheet"><ul><li><a href="worksheets/session8_worksheet.pdf" target="_blank" rel="noopener">Questions<span class="vh">, session 8 worksheet</span></a></li><li><a class="ans" href="worksheets/session8_worksheet_answers.pdf" target="_blank" rel="noopener">Answers<span class="vh">, session 8 worksheet</span></a></li></ul></td>
+          <td class="c-res" data-label=""></td>
+          <td class="c-pap" data-label="Key papers"><ul><li><a href="https://arxiv.org/abs/2203.02155" target="_blank" rel="noopener">InstructGPT</a> <span class="by">Ouyang et al., 2022</span></li><li><a href="https://arxiv.org/abs/2305.18290" target="_blank" rel="noopener">DPO</a> <span class="by">Rafailov et al., 2023</span></li><li><a href="https://arxiv.org/abs/2106.09685" target="_blank" rel="noopener">LoRA</a> <span class="by">Hu et al., 2021</span></li></ul></td>
+        </tr>
+      </tbody>
+      <tbody id="thinker">
+        <tr class="stage"><th colspan="6" scope="rowgroup"><span class="sname">Thinker</span> <span class="sdoes">works step by step</span></th></tr>
+        <tr id="session-9">
+          <td class="c-pic"><a href="slides/session9_slides.pdf" target="_blank" rel="noopener"><img src="assets/slides/session9.webp" width="800" height="500" alt="One update of GRPO: checked answers, split into mini-batches, change the model’s weights" loading="lazy"><span class="open">Slides</span> <span class="by">69 pages, PDF</span></a></td>
+          <th scope="row" class="c-ses"><span class="num">9</span><span class="ttl">The thinker</span><span class="q">How does a model learn to work step by step?</span></th>
+          <td class="c-top"><ul><li>Chain-of-thought prompting</li><li>Reinforcement learning with verifiable rewards</li><li>GRPO, one update at a time</li><li>DeepSeek-R1 as a case study, then distillation</li></ul></td>
+          <td class="c-ws" data-label="Worksheet"><ul><li><a href="worksheets/session9_worksheet.pdf" target="_blank" rel="noopener">Questions<span class="vh">, session 9 worksheet</span></a></li><li><a class="ans" href="worksheets/session9_worksheet_answers.pdf" target="_blank" rel="noopener">Answers<span class="vh">, session 9 worksheet</span></a></li></ul></td>
+          <td class="c-res" data-label=""></td>
+          <td class="c-pap" data-label="Key papers"><ul><li><a href="https://arxiv.org/abs/2201.11903" target="_blank" rel="noopener">Chain of thought</a> <span class="by">Wei et al., 2022</span></li><li><a href="https://arxiv.org/abs/2402.03300" target="_blank" rel="noopener">GRPO</a> <span class="by">Shao et al., 2024</span></li><li><a href="https://arxiv.org/abs/2501.12948" target="_blank" rel="noopener">DeepSeek-R1</a> <span class="by">DeepSeek-AI, 2025</span></li></ul></td>
+        </tr>
+      </tbody>
+      <tbody id="agent">
+        <tr class="stage"><th colspan="6" scope="rowgroup"><span class="sname">Agent</span> <span class="sdoes">uses documents and tools</span></th></tr>
+        <tr id="session-10">
+          <td class="c-pic"><a href="slides/session10_slides.pdf" target="_blank" rel="noopener"><img src="assets/slides/session10.webp" width="800" height="500" alt="The ReAct loop: think, act, observe, until the model can answer" loading="lazy"><span class="open">Slides</span> <span class="by">70 pages, PDF</span></a></td>
+          <th scope="row" class="c-ses"><span class="num">10</span><span class="ttl">The agent</span><span class="q">How does a model use documents and tools?</span></th>
+          <td class="c-top"><ul><li>Retrieval-augmented generation (RAG) and its evaluation</li><li>Tool calling and the Model Context Protocol (MCP)</li><li>ReAct agents, traced round by round</li><li>Safety: prompt injection and a real 2026 incident</li></ul></td>
+          <td class="c-ws" data-label="Worksheet"><ul><li><a href="worksheets/session10_worksheet.pdf" target="_blank" rel="noopener">Questions<span class="vh">, session 10 worksheet</span></a></li><li><a class="ans" href="worksheets/session10_worksheet_answers.pdf" target="_blank" rel="noopener">Answers<span class="vh">, session 10 worksheet</span></a></li></ul></td>
+          <td class="c-res" data-label="Apps, notebooks and videos"><ul><li><span class="kind">Video</span> <a href="https://www.youtube.com/watch?v=h-7S6HNq0Vg" target="_blank" rel="noopener">Stanford CME 295, lecture 7: Agentic LLMs</a></li></ul></td>
+          <td class="c-pap" data-label="Key papers"><ul><li><a href="https://arxiv.org/abs/2005.11401" target="_blank" rel="noopener">RAG</a> <span class="by">Lewis et al., 2020</span></li><li><a href="https://arxiv.org/abs/2210.03629" target="_blank" rel="noopener">ReAct</a> <span class="by">Yao et al., 2022</span></li><li><a href="https://arxiv.org/abs/2302.12173" target="_blank" rel="noopener">Prompt injection</a> <span class="by">Greshake et al., 2023</span></li></ul></td>
+        </tr>
+      </tbody>
+  </table>
+</div></section>
+
+<section id="apps"><div class="wrap">
+  <h2>Interactive apps</h2>
+  <p class="lede">All three run in the browser, with nothing to install.</p>
+  <div class="apps">
+    <a class="big" href="https://claude.ai/artifact/AWpWpnfBuuqYLLmh5Kgjdv" target="_blank" rel="noopener"><img src="assets/apps/digit-trainer.webp" width="1500" height="940" alt="The Handwritten Digit Network Trainer after 10 epochs: it reads a handwritten 3, with its loss and test accuracy charts" loading="lazy"><h3>Handwritten Digit Network Trainer</h3><p>Watch a network learn to read digits: the forward pass, loss, backward pass and update for every training image. Built for sessions 1 to 4.</p></a>
+    <a href="https://claude.ai/artifact/AzmNdxmkUBhBuLrDPmhWc3" target="_blank" rel="noopener"><img src="assets/apps/network-tracer.webp" width="1200" height="533" alt="The Neural Network Tracer showing every gradient of the session 1 network" loading="lazy"><h3>Neural Network Tracer</h3><p>Build a small network, trace it forward and backward one layer at a time, and nudge any weight to see the loss respond. Built for sessions 1 to 4.</p></a>
+    <a href="https://poloclub.github.io/transformer-explainer/" target="_blank" rel="noopener"><img src="assets/apps/transformer-explainer.webp" width="1200" height="533" alt="Transformer Explainer showing the attention of GPT-2 on a sentence" loading="lazy"><h3>Transformer Explainer</h3><p>GPT-2 running live on your own text, by the Polo Club of Data Science at Georgia Tech. Used in sessions 5 to 7.</p></a>
+  </div>
+</div></section>
+
+<div class="wrap two">
+<section id="notebooks">
+  <h2>Notebooks</h2>
+  <ul class="items">
+    <li><a href="https://colab.research.google.com/drive/1RzVNV2XIGdBMNguCKxYnhCe9qjK1v57T?usp=sharing" target="_blank" rel="noopener">Handwritten digits in PyTorch</a><p>Session 4’s training loop, a few lines at a time. It trains on 1,500 images and is tested on 297 it has never seen.</p></li>
+    <li><a href="https://colab.research.google.com/drive/1jWrjn3suhOyrDotgHCGWs2_pTo_RomnQ?usp=sharing" target="_blank" rel="noopener">Build GPT-2 in PyTorch</a><p>Session 7’s model, one component at a time. It loads GPT-2’s trained parameters, checks its scores against Hugging Face’s version, then writes text.</p></li>
+  </ul>
+  <p class="by">Both open in Google Colab.</p>
+</section>
+<section id="videos">
+  <h2>Videos</h2>
+  <ul class="items"><li><a href="https://www.youtube.com/watch?v=aircAruvnKk" target="_blank" rel="noopener">But what is a neural network?</a><span class="by">3Blue1Brown, for session 1</span></li><li><a href="https://www.youtube.com/watch?v=wjZofJX0v4M" target="_blank" rel="noopener">Transformers, the tech behind LLMs</a><span class="by">3Blue1Brown, for session 5</span></li><li><a href="https://www.youtube.com/watch?v=eMlx5fFNoYc" target="_blank" rel="noopener">Attention in transformers, step-by-step</a><span class="by">3Blue1Brown, for session 6</span></li><li><a href="https://www.youtube.com/watch?v=9-Jl0dxWQs8" target="_blank" rel="noopener">How might LLMs store facts</a><span class="by">3Blue1Brown, for session 7</span></li><li><a href="https://www.youtube.com/watch?v=h-7S6HNq0Vg" target="_blank" rel="noopener">Stanford CME 295, lecture 7: Agentic LLMs</a><span class="by">Stanford Online, for session 10</span></li></ul>
+</section>
+</div>
+
+<section id="papers"><div class="wrap">
+  <h2>The papers behind the sessions</h2>
+  <p class="lede">52 references, from 1951 to 2026, with the sessions that cover their ideas.</p>
+  <div class="papers"><div class="yr"><h3>1951</h3><ul><li><a href="https://doi.org/10.1214/aoms/1177729586" target="_blank" rel="noopener">A stochastic approximation method</a>, <span class="by">Robbins and Monro</span> <span class="in">(session 4)</span></li></ul></div><div class="yr"><h3>1958</h3><ul><li><a href="https://doi.org/10.1037/h0042519" target="_blank" rel="noopener">The perceptron: a probabilistic model for information storage and organization in the brain</a>, <span class="by">Rosenblatt</span> <span class="in">(session 1)</span></li></ul></div><div class="yr"><h3>1964</h3><ul><li><a href="https://doi.org/10.1016/0041-5553(64)90137-5" target="_blank" rel="noopener">Some methods of speeding up the convergence of iteration methods</a>, <span class="by">Polyak</span> <span class="in">(session 4)</span></li></ul></div><div class="yr"><h3>1986</h3><ul><li><a href="https://doi.org/10.1038/323533a0" target="_blank" rel="noopener">Learning representations by back-propagating errors</a>, <span class="by">Rumelhart, Hinton and Williams</span> <span class="in">(session 3)</span></li></ul></div><div class="yr"><h3>1990</h3><ul><li><a href="https://doi.org/10.1007/978-3-642-76153-9_28" target="_blank" rel="noopener">Probabilistic interpretation of feedforward classification network outputs</a>, <span class="by">Bridle</span> <span class="in">(session 2)</span></li></ul></div><div class="yr"><h3>1992</h3><ul><li><a href="https://doi.org/10.1007/BF00992696" target="_blank" rel="noopener">Simple statistical gradient-following algorithms for connectionist reinforcement learning</a>, <span class="by">Williams</span> <span class="in">(session 8)</span></li></ul></div><div class="yr"><h3>2002</h3><ul><li><a href="https://doi.org/10.1145/582415.582418" target="_blank" rel="noopener">Cumulated gain-based evaluation of IR techniques</a>, <span class="by">Järvelin and Kekäläinen</span> <span class="in">(session 10)</span></li></ul></div><div class="yr"><h3>2010</h3><ul><li><a href="https://mlanthology.org/icml/2010/nair2010icml-rectified/" target="_blank" rel="noopener">Rectified linear units improve restricted Boltzmann machines</a>, <span class="by">Nair and Hinton</span> <span class="in">(session 1)</span></li></ul></div><div class="yr"><h3>2013</h3><ul><li><a href="https://arxiv.org/abs/1310.4546" target="_blank" rel="noopener">Distributed representations of words and phrases and their compositionality</a>, <span class="by">Mikolov et al.</span> <span class="in">(session 5)</span></li></ul></div><div class="yr"><h3>2014</h3><ul><li><a href="https://arxiv.org/abs/1409.0473" target="_blank" rel="noopener">Neural machine translation by jointly learning to align and translate</a>, <span class="by">Bahdanau, Cho and Bengio</span> <span class="in">(session 6)</span></li><li><a href="https://arxiv.org/abs/1412.6980" target="_blank" rel="noopener">Adam: a method for stochastic optimization</a>, <span class="by">Kingma and Ba</span> <span class="in">(session 4)</span></li></ul></div><div class="yr"><h3>2015</h3><ul><li><a href="https://arxiv.org/abs/1502.05767" target="_blank" rel="noopener">Automatic differentiation in machine learning: a survey</a>, <span class="by">Baydin et al.</span> <span class="in">(session 3)</span></li><li><a href="https://arxiv.org/abs/1503.02531" target="_blank" rel="noopener">Distilling the knowledge in a neural network</a>, <span class="by">Hinton, Vinyals and Dean</span> <span class="in">(session 9)</span></li><li><a href="https://arxiv.org/abs/1506.01186" target="_blank" rel="noopener">Cyclical learning rates for training neural networks</a>, <span class="by">Smith</span> <span class="in">(session 4)</span></li><li><a href="https://arxiv.org/abs/1508.07909" target="_blank" rel="noopener">Neural machine translation of rare words with subword units</a>, <span class="by">Sennrich, Haddow and Birch</span> <span class="in">(session 5)</span></li><li><a href="https://arxiv.org/abs/1512.03385" target="_blank" rel="noopener">Deep residual learning for image recognition</a>, <span class="by">He et al.</span> <span class="in">(session 7)</span></li></ul></div><div class="yr"><h3>2016</h3><ul><li><a href="https://arxiv.org/abs/1606.07947" target="_blank" rel="noopener">Sequence-level knowledge distillation</a>, <span class="by">Kim and Rush</span> <span class="in">(session 9)</span></li><li><a href="https://arxiv.org/abs/1606.08415" target="_blank" rel="noopener">Gaussian error linear units (GELUs)</a>, <span class="by">Hendrycks and Gimpel</span> <span class="in">(session 7)</span></li><li><a href="https://arxiv.org/abs/1607.06450" target="_blank" rel="noopener">Layer normalization</a>, <span class="by">Ba, Kiros and Hinton</span> <span class="in">(session 7)</span></li><li><a href="https://arxiv.org/abs/1608.03983" target="_blank" rel="noopener">SGDR: stochastic gradient descent with warm restarts</a>, <span class="by">Loshchilov and Hutter</span> <span class="in">(session 4)</span></li><li><a href="https://arxiv.org/abs/1608.05859" target="_blank" rel="noopener">Using the output embedding to improve language models</a>, <span class="by">Press and Wolf</span> <span class="in">(session 7)</span></li></ul></div><div class="yr"><h3>2017</h3><ul><li><a href="https://arxiv.org/abs/1706.03762" target="_blank" rel="noopener">Attention is all you need</a>, <span class="by">Vaswani et al.</span> <span class="in">(sessions 6, 7)</span></li><li><a href="https://arxiv.org/abs/1707.06347" target="_blank" rel="noopener">Proximal policy optimization algorithms</a>, <span class="by">Schulman et al.</span> <span class="in">(sessions 8, 9)</span></li><li><a href="https://arxiv.org/abs/1708.07120" target="_blank" rel="noopener">Super-convergence: very fast training of neural networks using large learning rates</a>, <span class="by">Smith and Topin</span> <span class="in">(session 4)</span></li></ul></div><div class="yr"><h3>2019</h3><ul><li><a href="https://arxiv.org/abs/1901.04085" target="_blank" rel="noopener">Passage re-ranking with BERT</a>, <span class="by">Nogueira and Cho</span> <span class="in">(session 10)</span></li><li><a href="https://cdn.openai.com/better-language-models/language_models_are_unsupervised_multitask_learners.pdf" target="_blank" rel="noopener">Language models are unsupervised multitask learners (GPT-2)</a>, <span class="by">Radford et al.</span> <span class="in">(sessions 5, 6, 7)</span></li><li><a href="https://arxiv.org/abs/1908.10084" target="_blank" rel="noopener">Sentence-BERT: sentence embeddings using Siamese BERT-networks</a>, <span class="by">Reimers and Gurevych</span> <span class="in">(session 10)</span></li></ul></div><div class="yr"><h3>2020</h3><ul><li><a href="https://arxiv.org/abs/2005.11401" target="_blank" rel="noopener">Retrieval-augmented generation for knowledge-intensive NLP tasks</a>, <span class="by">Lewis et al.</span> <span class="in">(session 10)</span></li><li><a href="https://arxiv.org/abs/2005.14165" target="_blank" rel="noopener">Language models are few-shot learners (GPT-3)</a>, <span class="by">Brown et al.</span> <span class="in">(sessions 5, 8, 9)</span></li></ul></div><div class="yr"><h3>2021</h3><ul><li><a href="https://arxiv.org/abs/2106.09685" target="_blank" rel="noopener">LoRA: low-rank adaptation of large language models</a>, <span class="by">Hu et al.</span> <span class="in">(session 8)</span></li><li><a href="https://arxiv.org/abs/2110.14168" target="_blank" rel="noopener">Training verifiers to solve math word problems (GSM8K)</a>, <span class="by">Cobbe et al.</span> <span class="in">(session 9)</span></li></ul></div><div class="yr"><h3>2022</h3><ul><li><a href="https://arxiv.org/abs/2201.11903" target="_blank" rel="noopener">Chain-of-thought prompting elicits reasoning in large language models</a>, <span class="by">Wei et al.</span> <span class="in">(session 9)</span></li><li><a href="https://arxiv.org/abs/2203.02155" target="_blank" rel="noopener">Training language models to follow instructions with human feedback (InstructGPT)</a>, <span class="by">Ouyang et al.</span> <span class="in">(sessions 8, 9)</span></li><li><a href="https://arxiv.org/abs/2205.11916" target="_blank" rel="noopener">Large language models are zero-shot reasoners</a>, <span class="by">Kojima et al.</span> <span class="in">(session 9)</span></li><li><a href="https://arxiv.org/abs/2210.03629" target="_blank" rel="noopener">ReAct: synergizing reasoning and acting in language models</a>, <span class="by">Yao et al.</span> <span class="in">(session 10)</span></li></ul></div><div class="yr"><h3>2023</h3><ul><li><a href="https://arxiv.org/abs/2210.10760" target="_blank" rel="noopener">Scaling laws for reward model overoptimization</a>, <span class="by">Gao, Schulman and Hilton</span> <span class="in">(session 8)</span></li><li><a href="https://arxiv.org/abs/2302.04761" target="_blank" rel="noopener">Toolformer: language models can teach themselves to use tools</a>, <span class="by">Schick et al.</span> <span class="in">(session 10)</span></li><li><a href="https://arxiv.org/abs/2302.12173" target="_blank" rel="noopener">Not what you’ve signed up for: compromising real-world LLM-integrated applications with indirect prompt injection</a>, <span class="by">Greshake et al.</span> <span class="in">(session 10)</span></li><li><a href="https://arxiv.org/abs/2305.18290" target="_blank" rel="noopener">Direct preference optimization: your language model is secretly a reward model</a>, <span class="by">Rafailov et al.</span> <span class="in">(session 8)</span></li><li><a href="https://arxiv.org/abs/2310.03716" target="_blank" rel="noopener">A long way to go: investigating length correlations in RLHF</a>, <span class="by">Singhal et al.</span> <span class="in">(session 8)</span></li><li><a href="https://arxiv.org/abs/2312.05934" target="_blank" rel="noopener">Fine-tuning or retrieval? Comparing knowledge injection in LLMs</a>, <span class="by">Ovadia et al.</span> <span class="in">(session 10)</span></li></ul></div><div class="yr"><h3>2024</h3><ul><li><a href="https://arxiv.org/abs/2402.03300" target="_blank" rel="noopener">DeepSeekMath: pushing the limits of mathematical reasoning in open language models (GRPO)</a>, <span class="by">Shao et al.</span> <span class="in">(session 9)</span></li><li><a href="https://arxiv.org/abs/2405.11143" target="_blank" rel="noopener">OpenRLHF: an easy-to-use, scalable and high-performance RLHF framework</a>, <span class="by">Hu et al.</span> <span class="in">(session 9)</span></li><li><a href="https://arxiv.org/abs/2306.08543" target="_blank" rel="noopener">MiniLLM: on-policy distillation of large language models</a>, <span class="by">Gu et al.</span> <span class="in">(session 9)</span></li><li><a href="https://arxiv.org/abs/2306.13649" target="_blank" rel="noopener">On-policy distillation of language models: learning from self-generated mistakes</a>, <span class="by">Agarwal et al.</span> <span class="in">(session 9)</span></li><li><a href="https://arxiv.org/abs/2411.15124" target="_blank" rel="noopener">Tulu 3: pushing frontiers in open language model post-training</a>, <span class="by">Lambert et al.</span> <span class="in">(session 9)</span></li></ul></div><div class="yr"><h3>2025</h3><ul><li><a href="https://arxiv.org/abs/2501.12948" target="_blank" rel="noopener">DeepSeek-R1: incentivizing reasoning capability in LLMs via reinforcement learning</a>, <span class="by">DeepSeek-AI</span> <span class="in">(session 9)</span></li><li><a href="https://arxiv.org/abs/2503.14476" target="_blank" rel="noopener">DAPO: an open-source LLM reinforcement learning system at scale</a>, <span class="by">Yu et al.</span> <span class="in">(session 9)</span></li><li><a href="https://arxiv.org/abs/2503.20783" target="_blank" rel="noopener">Understanding R1-Zero-like training: a critical perspective</a>, <span class="by">Liu et al.</span> <span class="in">(session 9)</span></li><li><a href="https://arxiv.org/abs/2505.09388" target="_blank" rel="noopener">Qwen3 technical report</a>, <span class="by">Qwen Team</span> <span class="in">(session 9)</span></li><li><a href="https://arxiv.org/abs/2512.13961" target="_blank" rel="noopener">Olmo 3</a>, <span class="by">Team OLMo</span> <span class="in">(session 9)</span></li></ul></div><div class="yr"><h3>2026</h3><ul><li><a href="https://openai.com/index/hugging-face-incident-and-the-road-ahead/" target="_blank" rel="noopener">The Hugging Face incident and the road ahead</a>, <span class="by">OpenAI</span> <span class="in">(session 10)</span></li></ul></div></div>
+</div></section>
+</main>
+
+<footer class="end"><div class="wrap">
+  <h2>Credits</h2>
+  <p>Slides, worksheets, notebooks, the Neural Network Tracer and the Handwritten Digit Network Trainer by Dr. Muhammad Alsharif. Session 10 is partially based on <a href="https://cme295.stanford.edu/" target="_blank" rel="noopener">Stanford CME 295</a> by Afshine and Shervine Amidi. Figures adapted from papers are credited on their slides.</p>
+  <p class="by">Last updated in December 2026. <a href="https://github.com/mhalsharif/aiworkshop">Source on GitHub</a></p>
+</div></footer>
+
+<script src="assets/stages.js" defer></script>
+</body>
+</html>
