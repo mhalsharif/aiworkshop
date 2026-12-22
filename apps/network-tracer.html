@@ -1,0 +1,1469 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="author" content="Dr. Muhammad Alsharif"><meta name="description" content="Build a small neural network and trace it forward and backward, one layer at a time."><link rel="icon" href="../assets/icon.svg" type="image/svg+xml"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Neural Network Tracer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400;1,600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F3F5F8; --panel:#FFFFFF; --ink:#1A1A2E; --muted:#51576A; --faint:#7F8494;
+  --line:#E1E4EA; --line2:#C9CED7; --navy:#003D5B;
+  --amber:#E0922F; --amberT:#A15C0A; --amberBg:#FFF4E4;
+  --green:#2E7D4F; --greenBg:#EAF4EE;
+  --plum:#7A3E9D; --fwdBg:#EAF1F7; --hl:#FFE9C7;
+  --ui:"Atkinson Hyperlegible", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --math:"STIX Two Text", "Cambria Math", Cambria, "Times New Roman", serif;
+  color-scheme: light;
+}
+*{box-sizing:border-box}
+body{background:var(--bg); color:var(--ink); font-family:var(--ui); font-size:17px; line-height:1.45}
+.app{max-width:1880px; margin:0 auto; padding-inline:20px; padding-block:16px 110px; display:flex; flex-direction:column; gap:12px}
+@media (max-width:600px){.app{padding-inline:16px}}
+i, .m{font-family:var(--math)}
+i{font-style:italic}
+sub, sup{font-size:.68em; line-height:0}
+sup.tr{font-family:var(--math); font-style:normal; margin-left:.05em}
+kbd{font-family:var(--ui); font-size:14px; border:1px solid var(--line2); border-bottom-width:2px; border-radius:4px; padding:0 5px; background:#fff}
+
+.top{display:flex; align-items:baseline; gap:6px 18px; flex-wrap:wrap}
+h1{font-size:30px; line-height:1.1; margin:0; letter-spacing:-.01em}
+
+.panel{background:var(--panel); border:1px solid var(--line); border-radius:12px}
+
+/* toolbar */
+.toolbar{display:flex; flex-wrap:wrap; gap:10px 18px; align-items:center; padding:10px 16px}
+.ctl{display:flex; align-items:center; gap:8px; min-width:0}
+.ctl select{max-width:100%; min-width:0}
+.lbl{font-size:15px; font-weight:700; color:var(--muted)}
+.stepper{display:inline-flex; align-items:center; border:1px solid var(--line2); border-radius:9px; overflow:hidden; background:#fff}
+.stepper button{width:36px; height:36px; border:0; background:#fff; font:inherit; font-size:20px; line-height:1; color:var(--ink); cursor:pointer}
+.stepper button:hover:not(:disabled){background:var(--fwdBg)}
+.stepper button:disabled{color:#C3C8D0; cursor:default}
+.stepper output{min-width:28px; text-align:center; font-weight:700; font-size:18px; font-variant-numeric:tabular-nums}
+select, input[type=number]{font:inherit; color:var(--ink); border:1px solid var(--line2); border-radius:9px; background:#fff; height:36px; padding:0 8px}
+select:focus-visible, input:focus-visible, button:focus-visible{outline:2px solid var(--navy); outline-offset:1px}
+.btn{font:inherit; font-size:15.5px; font-weight:700; height:36px; padding:0 14px; border-radius:9px; border:1px solid var(--line2); background:#fff; color:var(--ink); cursor:pointer; white-space:nowrap}
+.btn:hover:not(:disabled){border-color:var(--navy)}
+.btn:disabled{color:#B5BAC4; cursor:default}
+.btn.dark{background:var(--navy); border-color:var(--navy); color:#fff}
+.vsep{width:1px; height:30px; background:var(--line)}
+.grow{flex:1}
+
+/* trace bar */
+.trace{padding:10px 16px 12px; display:flex; flex-direction:column; gap:10px}
+.steps{display:flex; flex-wrap:wrap; gap:6px; align-items:center}
+.grp{font-size:13px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); margin:0 2px 0 8px}
+.grp:first-child{margin-left:0}
+.grp.bk{color:var(--amberT)}
+.grp.up{color:var(--green)}
+.pill{font:inherit; font-size:15px; border:1px solid var(--line2); background:#fff; border-radius:999px; height:34px; padding:0 11px; cursor:pointer; color:var(--ink); display:inline-flex; align-items:center; gap:6px; white-space:nowrap}
+.pill .n{font-size:12px; font-weight:700; color:var(--faint); font-variant-numeric:tabular-nums}
+.pill:hover{border-color:var(--navy)}
+.pill[aria-pressed=true]{background:var(--ink); border-color:var(--ink); color:#fff}
+.pill[aria-pressed=true] .n{color:#C9CCD6}
+.pill.b[aria-pressed=true]{background:var(--amber); border-color:var(--amber); color:var(--ink)}
+.pill.b[aria-pressed=true] .n{color:#5B3A07}
+.pill.u[aria-pressed=true]{background:var(--green); border-color:var(--green); color:#fff}
+.pill.u[aria-pressed=true] .n{color:#CFE6D8}
+.exrow{display:flex; gap:10px; align-items:stretch}
+.exrow .explain{flex:1}
+.nav{display:flex; flex-direction:column; gap:6px; justify-content:center}
+@media (max-width:700px){.exrow{flex-direction:column}.nav{flex-direction:row}}
+.explain{background:var(--fwdBg); border-radius:10px; padding:10px 14px; line-height:1.65; font-size:17.5px}
+.explain.back{background:var(--amberBg)}
+.explain.upd{background:var(--greenBg)}
+.explain .rule{display:inline-block; font-weight:700}
+.amb{color:var(--amberT); font-weight:700}
+.plm{color:var(--plum); font-weight:700}
+
+/* main: network + nudge side by side */
+.main{display:grid; grid-template-columns:minmax(0,1fr) 400px; grid-template-rows:auto 1fr;
+  grid-template-areas:"net rcol" "ex rcol"; gap:12px; align-items:start}
+#netPanel{grid-area:net} #rcol{grid-area:rcol; display:flex; flex-direction:column; gap:12px; min-width:0} #examples{grid-area:ex}
+.main.la{grid-template-columns:minmax(0,1fr); grid-template-rows:auto; grid-template-areas:"net" "rcol" "ex"}
+@media (max-width:1180px){.main{grid-template-columns:minmax(0,1fr); grid-template-rows:auto; grid-template-areas:"net" "rcol" "ex"}}
+.stagehead{display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:6px 16px; padding:10px 14px 0}
+.ctx{font-weight:700; font-size:17px}
+.toggle{font:inherit; font-size:15px; font-weight:700; height:34px; padding:0 12px; border-radius:9px; border:1px solid var(--line2); background:#fff; color:var(--ink); cursor:pointer; display:inline-flex; align-items:center; gap:8px}
+.toggle .box{width:16px; height:16px; border:2px solid var(--muted); border-radius:4px; display:inline-grid; place-items:center; font-size:12px; line-height:1}
+.toggle[aria-pressed=true] .box{background:var(--navy); border-color:var(--navy); color:#fff}
+.toggle[aria-pressed=true] .box::after{content:"✓"}
+.legend{display:flex; flex-wrap:wrap; gap:4px 18px; font-size:14.5px; color:var(--muted); align-items:center; padding:0 14px 12px}
+.legend span{display:inline-flex; align-items:center; gap:6px}
+.sw{width:13px; height:13px; border-radius:3px; display:inline-block}
+.stagewrap{overflow-x:auto; padding:4px 0 8px}
+.stage{position:relative; width:max-content; min-width:100%}
+#net{display:block; margin:0 auto}
+#net text{font-family:var(--ui)}
+#net .serif{font-family:var(--math)}
+.halo{paint-order:stroke; stroke:#fff; stroke-width:5px; stroke-linejoin:round}
+#net [data-p]{cursor:pointer}
+#net .hit{stroke:transparent; stroke-width:18}
+#net .edge.hl .vis, #net .edge:hover .vis{stroke-width:5}
+#net .bias .bg{fill:transparent}
+#net .bias.hl .bg, #net .bias:hover .bg{fill:var(--hl)}
+
+/* matrix-form cards (optional) */
+.cards{display:flex; justify-content:center; align-items:flex-start; gap:20px; padding-inline:6px; font-size:16px}
+.card{border:1px solid var(--line); border-radius:10px; background:#fff; padding:10px 10px 12px; flex:none}
+.card h3{margin:0; font-size:17px; white-space:nowrap}
+.card .csub{color:var(--muted); font-size:14px; margin:0 0 6px; white-space:nowrap}
+.sect{font-size:12px; font-weight:700; letter-spacing:.09em; text-transform:uppercase; color:var(--faint); margin:8px 0 3px; padding-top:6px; border-top:1px solid var(--line)}
+.sect.fw{border-top:0; padding-top:0; margin-top:2px}
+.sect.bk{color:var(--amberT)}
+.sect.up{color:var(--green)}
+.bwd.hide, .upd.hide{display:none}
+.cards.measuring .bwd.hide, .cards.measuring .upd.hide{display:block}
+.row{padding:6px 8px; border-radius:8px; margin-inline:-6px}
+.row + .row{margin-top:3px}
+.row.on.f{background:var(--fwdBg)}
+.row.on.b{background:var(--amberBg)}
+.row.on.u{background:var(--greenBg)}
+.row.done{opacity:.4; filter:grayscale(1)}
+.row.off{visibility:hidden}
+.cards.measuring .row.off{visibility:visible}
+.sym{font-family:var(--math); font-size:19px; white-space:nowrap}
+.num{display:flex; align-items:center; gap:4px; margin-top:5px; white-space:nowrap; font-variant-numeric:tabular-nums}
+.num + .num{margin-top:8px}
+.exp{font-size:14.5px; margin-top:5px; font-variant-numeric:tabular-nums; line-height:1.5}
+.exp.wrap{width:0; min-width:100%}
+.note{font-size:14px; color:var(--muted); margin-top:5px; line-height:1.4; white-space:normal}
+.card .note{width:0; min-width:100%}
+.side{font-size:14px; color:var(--muted); line-height:1.35; margin-left:6px; white-space:nowrap}
+.mat{display:inline-grid; column-gap:2px; row-gap:1px; padding:1px 7px; position:relative; font-weight:700; font-variant-numeric:tabular-nums}
+.mat::before, .mat::after{content:""; position:absolute; top:0; bottom:0; width:5px; border:1.7px solid var(--ink)}
+.mat::before{left:0; border-right:0}
+.mat::after{right:0; border-left:0}
+.cell{min-width:2.1em; text-align:center; padding:0 3px; border-radius:4px; line-height:1.55}
+.cell[data-p]{cursor:pointer}
+.cell.hl, .cell[data-p]:hover{background:var(--hl)}
+.cell.sel{box-shadow:inset 0 0 0 2px var(--navy)}
+.op{font-family:var(--math); font-size:20px; padding:0 1px}
+.fn{font-family:var(--ui); font-size:15px; font-weight:700}
+.term{display:inline-flex; flex-direction:column; align-items:center; gap:3px}
+.cap{font-size:12px; font-weight:700; font-family:var(--ui)}
+.cap.up, .cap.dn{color:var(--amberT)}
+.cap.loc{color:var(--plum)}
+.cap.nt{color:var(--faint)}
+.frac{display:inline-flex; flex-direction:column; align-items:center; vertical-align:middle; font-size:.84em; line-height:1.12; margin:0 .12em; font-family:var(--math)}
+.frac > span{padding:0 .18em}
+.frac > span + span{border-top:1.2px solid currentColor}
+.spark{display:block; margin-top:6px}
+
+/* nudge panel */
+.nudge{padding:12px 14px 14px; display:grid; grid-template-columns:minmax(0,1fr); gap:10px;
+  grid-template-areas:"nh" "big" "sl" "btn" "plot" "ro" "msg" "hint" "gd"}
+#gd{grid-area:gd}
+.nudge .nh{grid-area:nh} .nudge .pbig{grid-area:big} .nudge .srow{grid-area:sl} .nudge .nbtn{grid-area:btn}
+#plot{grid-area:plot} #readout{grid-area:ro} #pmsg{grid-area:msg} #phint{grid-area:hint}
+.main.la .nudge{position:static}
+/* full-width nudge panel: controls on the left, plot on the right */
+.main.la .nudge{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr); column-gap:24px; grid-template-rows:repeat(7,auto) 1fr auto;
+  grid-template-areas:"nh plot" "big plot" "sl plot" "btn plot" "ro plot" "msg plot" "hint plot" ". plot" "gd gd"}
+@media (max-width:1180px) and (min-width:820px){
+  .nudge{position:static; grid-template-columns:minmax(0,1fr) minmax(0,1.25fr); column-gap:24px; grid-template-rows:repeat(7,auto) 1fr auto;
+    grid-template-areas:"nh plot" "big plot" "sl plot" "btn plot" "ro plot" "msg plot" "hint plot" ". plot" "gd gd"}
+}
+@media (max-width:819px){.nudge{position:static}}
+.nh{display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap}
+.nh h2{font-size:19px; margin:0}
+#psel{max-width:100%}
+.pbig{display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 10px; font-size:30px; font-weight:700; font-variant-numeric:tabular-nums}
+.srow{display:flex; align-items:center; gap:8px}
+.srow input[type=range]{flex:1; min-width:0; width:auto}
+.btn.sq{width:36px; padding:0; font-size:21px; line-height:1; flex:none}
+.pbig .dot{width:16px; height:16px; border-radius:50%; align-self:center}
+.pbig .nm{font-family:var(--math); font-weight:600}
+input[type=range]{accent-color:var(--navy); width:100%; height:30px; margin:0}
+.prow{display:flex; flex-wrap:wrap; align-items:center; gap:8px 10px}
+.seg{display:inline-flex; border:1px solid var(--line2); border-radius:9px; overflow:hidden}
+.seg button{font:inherit; font-size:15px; border:0; background:#fff; height:34px; padding:0 12px; cursor:pointer; color:var(--ink)}
+.seg button + button{border-left:1px solid var(--line2)}
+.seg button[aria-pressed=true]{background:var(--navy); color:#fff; font-weight:700}
+#plot{display:block; width:100%; height:auto; touch-action:none; align-self:start}
+#plot text{font-family:var(--ui)}
+.readout{display:grid; grid-template-columns:1fr 1fr; gap:8px}
+.ro{border:1px solid var(--line); border-radius:9px; padding:6px 10px}
+.ro .k{font-size:14px; color:var(--muted); display:flex; align-items:center; gap:5px; min-height:36px}
+.ro .k .frac{font-size:1.05em}
+.ro .v{font-size:28px; font-weight:700; font-variant-numeric:tabular-nums; line-height:1.15}
+.ro.slope .v{color:var(--amberT)}
+.msg{margin:0; line-height:1.5; font-size:16.5px}
+.hint{margin:0; font-size:15px; color:var(--muted); border-left:3px solid var(--line2); padding-left:10px; line-height:1.45}
+
+/* the two parts of the panel: by hand, then gradient descent */
+.nudge h2.part{font-size:22px; line-height:1.2; margin:0; color:var(--ink)}
+.nudge h2.part.gdp{color:var(--green)}
+.part .psub{display:block; font-size:15.5px; font-weight:400; color:var(--muted); margin-top:1px}
+.part .psub b{font-weight:700; color:var(--ink)}
+.nudge .readout .v{font-size:24px}
+.nudge .ro{padding:4px 10px}
+.nudge .ro .k{min-height:0}
+.gd{border-top:1px solid var(--line); padding-top:12px; margin-top:2px; display:flex; flex-direction:column; gap:9px}
+.gd .glead{margin:0; font-size:15.5px; line-height:1.45}
+.tctl{display:flex; flex-wrap:wrap; gap:8px 10px; align-items:center}
+.tctl select{width:84px}
+.tctl .btn{padding:0 12px}
+#tplot{display:block; width:100%; height:auto}
+/* full-width panel: words and buttons on the left, the chart on the right, as in the part above */
+.gd > h2{grid-area:gt} .gd .glead{grid-area:gl} .gd .tctl{grid-area:gc} .gd #tplot{grid-area:gp} .gd #tmsg{grid-area:gm}
+.main.la .gd{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.25fr); column-gap:24px; row-gap:9px; align-items:start;
+  grid-template-rows:auto auto auto 1fr; grid-template-areas:"gt gp" "gl gp" "gc gp" "gm gp"}
+@media (max-width:1180px) and (min-width:820px){
+  .gd{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.25fr); column-gap:24px; row-gap:9px; align-items:start;
+    grid-template-rows:auto auto auto 1fr; grid-template-areas:"gt gp" "gl gp" "gc gp" "gm gp"}
+}
+#tplot text{font-family:var(--ui)}
+
+/* examples */
+.phead{padding:12px 16px 0}
+.phead h2{font-size:19px; margin:0}
+.phead p{color:var(--muted); margin:3px 0 0; font-size:15.5px}
+.pbody{padding:10px 16px 14px; display:flex; flex-direction:column; gap:10px}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse; font-variant-numeric:tabular-nums; width:100%}
+th, td{padding:6px 12px; text-align:center; border-bottom:1px solid var(--line); white-space:nowrap}
+th{font-size:14.5px; font-weight:700; color:var(--muted); background:#FAFBFC}
+th .frac{font-size:1em}
+tr.cur td{background:var(--fwdBg)}
+tfoot td{font-weight:700; border-top:2px solid var(--line2); border-bottom:0}
+td.sl{color:var(--amberT); font-weight:700}
+#extab input[type=number]{width:64px; height:34px; text-align:center; padding:0 4px}
+#extab select{height:34px}
+#extab tbody tr{cursor:pointer}
+.xbtn{border:0; background:transparent; color:var(--faint); font-size:20px; cursor:pointer; width:30px; height:30px; border-radius:6px}
+.xbtn:hover:not(:disabled){background:#F1F2F5; color:var(--ink)}
+.xbtn:disabled{visibility:hidden}
+.jline{font-size:17px; line-height:1.7}
+.jline .big{font-size:22px; font-weight:700}
+.credit{margin:6px 0 0; text-align:center; color:var(--muted); font-size:15px}
+
+/* mini bar: appears when the nudge panel is off screen */
+.minibar{position:fixed; left:0; right:0; bottom:0; z-index:5; background:rgba(255,255,255,.97); border-top:1px solid var(--line2); box-shadow:0 -4px 16px rgba(26,26,46,.07); padding:8px 20px calc(8px + env(safe-area-inset-bottom, 0px))}
+.minibar .in{max-width:1880px; margin:0 auto; display:flex; flex-wrap:wrap; align-items:center; gap:6px 16px}
+.minibar .srow{flex:1; min-width:220px}
+.minibar .btn.sq{width:32px; height:32px}
+.minibar .nm{font-family:var(--math); font-weight:600; font-size:20px}
+.minibar .val{font-weight:700; font-variant-numeric:tabular-nums; min-width:44px; font-size:18px}
+.minibar .stat{font-size:16px; color:var(--muted); font-variant-numeric:tabular-nums}
+.minibar .stat b{color:var(--ink)}
+.minibar a{font-size:14px; color:var(--navy); font-weight:700}
+@media (max-width:600px){#mbPlot{display:none}.minibar{padding-inline:16px}}
+</style>
+
+<div class="app">
+  <header class="top">
+    <h1>Neural Network Tracer</h1>
+  </header>
+
+  <section class="panel toolbar" aria-label="Network settings">
+    <div class="ctl"><span class="lbl" id="lblIn">Inputs</span>
+      <span class="stepper" role="group" aria-labelledby="lblIn"><button id="inDec" aria-label="Fewer inputs">−</button><output id="inVal">2</output><button id="inInc" aria-label="More inputs">+</button></span></div>
+    <div class="ctl"><span class="lbl" id="lblHid">Hidden</span>
+      <span class="stepper" role="group" aria-labelledby="lblHid"><button id="hidDec" aria-label="Fewer hidden neurons">−</button><output id="hidVal">2</output><button id="hidInc" aria-label="More hidden neurons">+</button></span></div>
+    <div class="ctl"><span class="lbl" id="lblOut">Outputs</span>
+      <span class="stepper" role="group" aria-labelledby="lblOut"><button id="outDec" aria-label="Fewer outputs">−</button><output id="outVal">1</output><button id="outInc" aria-label="More outputs">+</button></span></div>
+    <div class="vsep"></div>
+    <div class="ctl"><label class="lbl" for="lossSel">Loss</label>
+      <select id="lossSel">
+        <option value="mse">squared error (y as it is)</option>
+        <option value="bce">sigmoid + binary cross-entropy</option>
+        <option value="ce">softmax + cross-entropy</option>
+      </select></div>
+    <div class="grow"></div>
+    <div class="ctl" style="flex-wrap:wrap"><button class="btn" id="randBtn">Random weights</button>
+    <button class="btn dark" id="resetBtn">Session 1 network</button></div>
+  </section>
+
+  <section class="panel trace" aria-label="Trace">
+    <div class="steps" id="steps"></div>
+    <div class="exrow">
+      <div class="explain" id="explain" aria-live="polite"></div>
+      <div class="nav"><button class="btn" id="prevBtn">← Back</button><button class="btn dark" id="nextBtn">Next →</button></div>
+    </div>
+  </section>
+
+  <div class="main" id="main">
+    <section class="panel" id="netPanel" aria-label="Network">
+      <div class="stagehead">
+        <div class="ctx" id="ctx"></div>
+        <button class="toggle" id="laBtn" aria-pressed="false"><span class="box"></span>Show matrix form</button>
+      </div>
+      <div class="stagewrap" id="stagewrap">
+        <div class="stage" id="stage">
+          <svg id="net" height="10" width="10" role="img" aria-label="Network diagram"></svg>
+          <div class="cards" id="cards" hidden></div>
+        </div>
+      </div>
+      <div class="legend">
+        <span><i class="sw" style="background:var(--ink)"></i>values</span>
+        <span><i class="sw" style="background:var(--amber)"></i>gradients of <i>L</i></span>
+        <span id="lgLocal" hidden><i class="sw" style="background:var(--plum)"></i>local gradients</span>
+        <span>Click any weight or bias to nudge it.</span>
+      </div>
+    </section>
+
+    <div class="rcol" id="rcol">
+    <section class="panel nudge" id="nudge" aria-label="Nudge the numbers">
+      <div class="nh">
+        <h2 class="part">Manual <span class="psub">you nudge any number, one at a time</span></h2>
+        <select id="psel" aria-label="Which weight or bias"></select>
+      </div>
+      <div class="pbig"><i class="dot" id="pdot"></i><span class="nm" id="pname"></span><span>=</span><span id="pval"></span></div>
+      <div class="srow">
+        <button class="btn sq" id="pminus" data-d="-1" aria-label="Down by 0.01" title="− 0.01">−</button>
+        <input type="range" id="pslider" min="-3" max="9" step="any" value="3" aria-label="Value of the chosen number">
+        <button class="btn sq" id="pplus" data-d="1" aria-label="Up by 0.01" title="+ 0.01">+</button>
+      </div>
+      <div class="prow nbtn">
+        <button class="btn" id="phome">Back to 3</button>
+        <div class="grow"></div>
+        <div class="seg" role="group" aria-label="What to plot">
+          <button id="modeL" aria-pressed="false">L · this example</button>
+          <button id="modeJ" aria-pressed="true">J · all</button>
+        </div>
+      </div>
+      <svg id="plot" viewBox="0 0 400 250" role="img" aria-label="Loss against the chosen number"></svg>
+      <div class="readout" id="readout"></div>
+      <p class="msg" id="pmsg"></p>
+      <p class="hint" id="phint"></p>
+      <div class="gd" id="gd">
+        <h2 class="part gdp">Automatic <span class="psub"><b>gradient descent</b> nudges every number at once</span></h2>
+        <p class="glead" id="glead"></p>
+        <div class="tctl">
+          <span class="ctl"><label class="lbl" for="tEta">η</label><select id="tEta"></select></span>
+          <button class="btn" id="tOne">One round</button>
+          <button class="btn" id="tTen">10 rounds</button>
+          <button class="btn dark" id="tPlay">Play</button>
+          <button class="btn" id="tBack">Back to the start</button>
+        </div>
+        <svg id="tplot" viewBox="0 0 400 170" role="img" aria-label="The loss after each round"></svg>
+        <p class="msg" id="tmsg"></p>
+      </div>
+    </section>
+
+    </div>
+
+    <section class="panel" id="examples">
+      <div class="phead">
+        <h2>Examples and the cost J</h2>
+        <p>Each example has its own loss L; the cost J is their average. The network traces the example marked ●. Edit any number.</p>
+      </div>
+      <div class="pbody">
+        <div class="tablewrap"><table id="extab"></table></div>
+        <div class="prow"><div class="jline grow" id="jline"></div><button class="btn" id="addEx">+ Add example</button></div>
+      </div>
+    </section>
+  </div>
+  <footer class="credit">Developed by Dr. Muhammad Alsharif using Claude</footer>
+</div>
+
+<div class="minibar" id="minibar" hidden>
+  <div class="in">
+    <span class="lbl">Nudge</span><span class="nm" id="mbName"></span>
+    <span class="srow"><button class="btn sq" id="mbMinus" data-d="-1" aria-label="Down by 0.01" title="− 0.01">−</button><input type="range" id="mbSlider" min="-3" max="9" step="any" value="3" aria-label="Value of the chosen number"><button class="btn sq" id="mbPlus" data-d="1" aria-label="Up by 0.01" title="+ 0.01">+</button></span>
+    <span class="val" id="mbVal"></span>
+    <svg id="mbPlot" width="150" height="40" aria-hidden="true"></svg>
+    <span class="stat" id="mbStat"></span>
+    <a href="#nudge">plot ↑</a>
+  </div>
+</div>
+
+<script>
+(() => {
+"use strict";
+// ------------------------------------------------------------------ constants
+const HC = ["#D1495B", "#00798C", "#6A4C93", "#3A7D44", "#2F6FB5", "#B83280"]; // hidden neurons
+const NAVY = "#003D5B", INK = "#1A1A2E", AMBER = "#E0922F", AMBERT = "#A15C0A", PLUM = "#7A3E9D";
+const DONE = "#B6BAC4", DONET = "#8E93A0", OFF = "#E0E3E8", OFFT = "#C6CAD2", LABELG = "#737888";
+const MAXI = 4, MAXH = 6, MAXO = 4, SPAN = 6;
+const S1 = { W1: [[3, 1], [5, -2]], b1: [-5, -3], W2: [[-1, 4]], b2: [2] };
+const S2 = [{ x: [2, 3], t: 5 }, { x: [2, 2], t: 9 }, { x: [1, 1], t: 2 }, { x: [2, 5], t: -3 }];
+const $ = s => document.querySelector(s);
+const range = n => Array.from({ length: n }, (_, i) => i);
+const mean = a => a.reduce((s, v) => s + v, 0) / a.length;
+const SUBD = "₀₁₂₃₄₅₆₇₈₉";
+const sb = n => String(n).replace(/\d/g, d => SUBD[d]);
+
+function fmt(v, d = 2) {
+  if (!isFinite(v)) return v > 0 ? "∞" : "−∞";
+  if (d === "g") {                       // gradients: keep small ones readable
+    const a = Math.abs(v);
+    if (a < 1e-12) return "0";
+    if (a < 0.0005) return "≈0";
+    d = a >= 0.1 ? 2 : 3;
+  }
+  let s = (Math.round(v * 10 ** d) / 10 ** d).toFixed(d);
+  if (s.includes(".")) s = s.replace(/0+$/, "").replace(/\.$/, "");
+  if (s === "-0") s = "0";
+  return s.replace("-", "−");
+}
+const fsg = v => (v >= 0 ? "+" : "") + fmt(v);
+const fmtP = v => fmt(v, 3);                     // a weight or bias: whole numbers stay whole, an update shows 2.994
+const pw = (v, d) => (v < 0 ? `(${fmt(v, d)})` : fmt(v, d));
+const r1 = v => Math.round(v * 10) / 10;
+const r2 = v => Math.round(v * 100) / 100;
+const onGrid = (v, d) => r2(Math.round(v / d) * d);
+
+// deterministic "random" small integers for new slots
+function hr(a, b = 0, c = 0, d = 0) {
+  let h = 0x811c9dc5;
+  for (const v of [a, b, c, d]) {
+    h ^= (v + 0x9e37) & 0xffff; h = Math.imul(h, 0x01000193) >>> 0;
+    h ^= h >>> 13; h = Math.imul(h, 0x5bd1e995) >>> 0; h ^= h >>> 15;
+  }
+  return (h >>> 0) / 4294967296;
+}
+const ri = (u, a, b) => a + Math.min(b - a, Math.floor(u * (b - a + 1)));
+const nz = u => ri(u, -3, 3) || 2;
+const dW1 = (i, j, s = 0) => (!s && i < 2 && j < 2) ? S1.W1[i][j] : nz(hr(11 + s * 7, i, j));
+const db1 = (i, s = 0) => (!s && i < 2) ? S1.b1[i] : ri(hr(12 + s * 7, i), -3, 2);
+const dW2 = (k, j, s = 0) => (!s && k < 1 && j < 2) ? S1.W2[k][j] : nz(hr(13 + s * 7, k, j));
+const db2 = (k, s = 0) => (!s && k < 1) ? S1.b2[k] : ri(hr(14 + s * 7, k), -2, 2);
+function newEx(r) {
+  return {
+    x: range(MAXI).map(j => (r < 4 && j < 2) ? S2[r].x[j] : ri(hr(21, r, j), 0, 5)),
+    t: range(MAXO).map(k => (r < 4 && k < 1) ? S2[r].t : ri(hr(22, r, k), -3, 9)),
+    tb: range(MAXO).map(k => (r < 4 && k < 1) ? [1, 0, 1, 0][r] : (hr(23, r, k) < 0.5 ? 0 : 1)),
+    c: r < 4 ? [0, 1, 2, 0][r] : ri(hr(24, r), 0, 3),
+  };
+}
+function netFrom(s) {
+  return {
+    W1: range(MAXH).map(i => range(MAXI).map(j => dW1(i, j, s))), b1: range(MAXH).map(i => db1(i, s)),
+    W2: range(MAXO).map(k => range(MAXH).map(j => dW2(k, j, s))), b2: range(MAXO).map(k => db2(k, s)),
+  };
+}
+
+// ------------------------------------------------------------------ state
+let S;
+function reset() {
+  const la = S ? S.la : false;
+  S = { nIn: 2, nHid: 2, nOut: 1, mode: "mse", ...netFrom(0), ex: range(4).map(newEx), cur: 0,
+        step: "fall", sel: { m: "W1", i: 0, j: 0 }, home: 3, plot: "J", seed: 0, outBeforeCE: null,
+        la, key: null, widths: null,
+        eta: { L: 0.001, J: 0.01 }, log: null, playing: false, stopWhy: null };
+}
+reset();
+
+const P = () => ({
+  W1: S.W1.slice(0, S.nHid).map(r => r.slice(0, S.nIn)), b1: S.b1.slice(0, S.nHid),
+  W2: S.W2.slice(0, S.nOut).map(r => r.slice(0, S.nHid)), b2: S.b2.slice(0, S.nOut),
+});
+const cls = e => e.c % S.nOut;
+const cname = k => S.nOut === 3 ? ["cat", "dog", "bird"][k] : "class " + (k + 1);
+function tgt(e) {
+  if (S.mode === "mse") return e.t.slice(0, S.nOut);
+  if (S.mode === "bce") return e.tb.slice(0, S.nOut);
+  const c = cls(e); return range(S.nOut).map(k => (k === c ? 1 : 0));
+}
+const sig = v => 1 / (1 + Math.exp(-v));
+
+function run(p, x, t, c) {
+  const z = p.W1.map((r, i) => r.reduce((s, w, j) => s + w * x[j], 0) + p.b1[i]);
+  const h = z.map(v => Math.max(0, v));
+  const y = p.W2.map((r, k) => r.reduce((s, w, j) => s + w * h[j], 0) + p.b2[k]);
+  let pr = null, L, dy, ey = null, esum = null;
+  if (S.mode === "mse") {
+    L = 0.5 * y.reduce((s, v, k) => s + (v - t[k]) ** 2, 0); dy = y.map((v, k) => v - t[k]);
+  } else if (S.mode === "bce") {
+    pr = y.map(sig);
+    L = y.reduce((s, v, k) => s + Math.max(v, 0) - v * t[k] + Math.log1p(Math.exp(-Math.abs(v))), 0);
+    dy = pr.map((v, k) => v - t[k]);
+  } else {
+    const m = Math.max(...y), e = y.map(v => Math.exp(v - m)), s = e.reduce((a, b) => a + b, 0);
+    pr = e.map(v => v / s); L = m + Math.log(s) - y[c]; dy = pr.map((v, k) => v - t[k]);
+    ey = y.map(Math.exp); esum = ey.reduce((a, b) => a + b, 0);
+  }
+  const dW2 = dy.map(g => h.map(hv => g * hv)), db2 = dy.slice();
+  const dh = h.map((_, j) => dy.reduce((s, g, k) => s + p.W2[k][j] * g, 0));
+  const rp = z.map(v => (v > 0 ? 1 : 0));
+  const dz = dh.map((g, i) => g * rp[i]);
+  const dW1 = dz.map(g => x.map(xv => g * xv)), db1 = dz.slice();
+  return { x, t, c, z, h, y, p: pr, ey, esum, L, dy, dW2, db2, dh, rp, dz, dW1, db1 };
+}
+const runEx = (p, e) => run(p, e.x.slice(0, S.nIn), tgt(e), cls(e));
+
+// parameters
+const isMat = s => s.m === "W1" || s.m === "W2";
+const getv = s => (isMat(s) ? S[s.m][s.i][s.j] : S[s.m][s.i]);
+function setv(s, v) { if (isMat(s)) S[s.m][s.i][s.j] = v; else S[s.m][s.i] = v; }
+function setIn(q, s, v) { if (isMat(s)) q[s.m][s.i][s.j] = v; else q[s.m][s.i] = v; }
+const gradOf = (r, s) => s.m === "W1" ? r.dW1[s.i][s.j] : s.m === "b1" ? r.db1[s.i] : s.m === "W2" ? r.dW2[s.i][s.j] : r.db2[s.i];
+const pkey = s => `${s.m}.${s.i}.${isMat(s) ? s.j : ""}`;
+function unkey(k) { const [m, i, j] = k.split("."); return isMat({ m }) ? { m, i: +i, j: +j } : { m, i: +i }; }
+function plist() {
+  const L = [];
+  for (let i = 0; i < S.nHid; i++) { for (let j = 0; j < S.nIn; j++) L.push({ m: "W1", i, j }); L.push({ m: "b1", i }); }
+  for (let k = 0; k < S.nOut; k++) { for (let j = 0; j < S.nHid; j++) L.push({ m: "W2", i: k, j }); L.push({ m: "b2", i: k }); }
+  return L;
+}
+function pname(s) {
+  const { m, i, j } = s;
+  if (m === "W1") return "w" + sb(i + 1) + sb(j + 1);
+  if (m === "b1") return "b" + sb(1) + sb(i + 1);
+  if (m === "W2") return S.nOut === 1 ? "v" + sb(j + 1) : "v" + sb(i + 1) + sb(j + 1);
+  return S.nOut === 1 ? "b" + sb(2) : "b" + sb(2) + sb(i + 1);
+}
+function pnameH(s) {
+  const { m, i, j } = s, f = (b, x) => `<i>${b}</i><sub>${x}</sub>`;
+  if (m === "W1") return f("w", `${i + 1}${j + 1}`);
+  if (m === "b1") return f("b", `1${i + 1}`);
+  if (m === "W2") return S.nOut === 1 ? f("v", j + 1) : f("v", `${i + 1}${j + 1}`);
+  return S.nOut === 1 ? f("b", 2) : f("b", `2${i + 1}`);
+}
+const yN = k => (S.nOut === 1 ? "y" : "y" + sb(k + 1));
+function pdesc(s) {
+  const { m, i, j } = s;
+  if (m === "W1") return `weight from x${sb(j + 1)} into h${sb(i + 1)}`;
+  if (m === "b1") return `bias of h${sb(i + 1)}`;
+  if (m === "W2") return `weight from h${sb(j + 1)} into ${yN(i)}`;
+  return `bias of ${yN(i)}`;
+}
+const pcol = s => (s.m === "W1" || s.m === "b1" ? HC[s.i] : NAVY);
+const isSel = k => pkey(S.sel) === k;
+
+// ------------------------------------------------------------------ steps
+// "fall": every forward value, no gradients.  "ball": every value and every gradient.
+const act = () => S.mode !== "mse";
+const actName = () => (S.mode === "bce" ? "Sigmoid" : "Softmax");
+const stepList = () => ["f1", "f2", "f3", ...(act() ? ["f4"] : []), "f5", "b1", "b2", "b3", "b4", "b5"];
+const seq = () => ["fall", ...stepList(), "ball", "upd"];
+const STEPLBL = { fall: "All values", f1: "Layer 1", f2: "ReLU", f3: "Layer 2", f4: () => actName(), f5: "Loss",
+  b1: "Start at L", b2: "W₂, b₂", b3: "Back to h", b4: "Through ReLU", b5: "W₁, b₁", ball: "All gradients", upd: "Update" };
+const KEYSTEP = { x: "f1", W1: "f1", b1: "f1", z: "f1", relu: "f2", h: "f2", W2: "f3", b2: "f3", y: "f3",
+  act: "f4", p: "f4", t: "f5", L: "f5", gL: "b1", gy: "b1", gW2: "b2", gb2: "b2", gh: "b3", gz: "b4", gW1: "b5", gb1: "b5" };
+function onKeys(st) {
+  const a = act();
+  return ({ f1: ["x", "W1", "b1", "z"], f2: ["z", "relu", "h"], f3: ["h", "W2", "b2", "y"], f4: ["y", "act", "p"],
+    f5: [a ? "p" : "y", "t", "L"], b1: ["L", "gL", "t", "y", "gy", ...(a ? ["act", "p"] : [])],
+    b2: ["y", "gy", "h", "W2", "gW2", "b2", "gb2"], b3: ["y", "gy", "W2", "h", "gh"],
+    b4: ["h", "gh", "relu", "z", "gz"], b5: ["z", "gz", "x", "W1", "gW1", "b1", "gb1"] })[st];
+}
+const isGrad = key => KEYSTEP[key] !== undefined && KEYSTEP[key][0] === "b";
+const PARAMS = ["W1", "b1", "W2", "b2"];
+function stOf(key) {
+  if (S.step === "upd") return PARAMS.includes(key) ? "on" : "done";
+  if (S.step === "ball") return "on";
+  if (S.step === "fall") return isGrad(key) ? "off" : "on";
+  if (onKeys(S.step).includes(key)) return "on";
+  const L = stepList(), idx = L.indexOf(KEYSTEP[key]);
+  return idx >= 0 && idx <= L.indexOf(S.step) ? "done" : "off";
+}
+function rowState(st) {
+  if (st === "upd") return S.step === "upd" ? "on" : "off";
+  if (S.step === "upd") return "done";
+  if (S.step === "fall" || S.step === "ball") return "all";
+  const L = stepList(), a = L.indexOf(st), c = L.indexOf(S.step);
+  return a === c ? "on" : a < c ? "done" : "off";
+}
+const backShown = () => S.step === "ball" || S.step[0] === "b";
+const tone = (st, c) => (st === "on" ? c : st === "done" ? DONE : OFF);
+const toneT = (st, c) => (st === "on" ? c : st === "done" ? DONET : OFFT);
+
+// ------------------------------------------------------------------ math html
+const it = s => `<i>${s}</i>`;
+const Wn = n => `<i>W</i><sub>${n}</sub>`;
+const bn = n => `<i>b</i><sub>${n}</sub>`;
+const Tt = s => `${s}<sup class="tr">T</sup>`;
+const fr = (a, b) => `<span class="frac"><span>${a}</span><span>${b}</span></span>`;
+const dLd = s => fr("d<i>L</i>", "d" + s);
+const op = s => `<span class="op">${s}</span>`;
+const term = (h, cap, c) => `<span class="term">${h}<span class="cap ${c}">${cap}</span></span>`;
+function cell(v, col, dp, d) {
+  const sel = dp && isSel(dp) ? " sel" : "";
+  return `<span class="cell${sel}" style="color:${col}"${dp ? ` data-p="${dp}"` : ""}>${fmt(v, d)}</span>`;
+}
+function mat(M, colFn = () => INK, dpFn = null, d = 2) {
+  let s = `<span class="mat" style="grid-template-columns:repeat(${M[0].length},auto)">`;
+  M.forEach((row, i) => row.forEach((v, j) => { s += cell(v, colFn(i, j), dpFn ? dpFn(i, j) : null, d); }));
+  return s + "</span>";
+}
+const colv = (a, colFn = () => INK, dpFn = null, d = 2) => mat(a.map(v => [v]), i => colFn(i), dpFn ? i => dpFn(i) : null, d);
+const rowv = (a, colFn = () => INK, dpFn = null, d = 2) => mat([a], (i, j) => colFn(j), dpFn ? (i, j) => dpFn(j) : null, d);
+const tr = M => M[0].map((_, j) => M.map(r => r[j]));
+const hcol = i => HC[i];
+const dpW1 = (i, j) => `W1.${i}.${j}`, dpb1 = i => `b1.${i}.`, dpW2 = (k, j) => `W2.${k}.${j}`, dpb2 = k => `b2.${k}.`;
+const A = () => AMBERT, PL = () => PLUM, NV = () => NAVY;
+const one = `<span class="fn" style="color:${PLUM}">1</span>`;
+
+function card(id, title, sub, fwd, bwd, upd = []) {
+  const hideB = S.step === "fall" || S.step[0] === "f" ? " hide" : "", hideU = S.step === "upd" ? "" : " hide";
+  return `<div class="card" data-col="${id}"><h3>${title}</h3><div class="csub">${sub}</div>` +
+    `<div class="sect fw">forward</div>${fwd.join("")}` +
+    `<div class="bwd${hideB}"><div class="sect bk">backward</div>${bwd.join("")}</div>` +
+    (upd.length ? `<div class="upd${hideU}"><div class="sect up">update</div>${upd.join("")}</div>` : "") + `</div>`;
+}
+// the update step in matrix form: new = old − η × slope (the slope of L for this example, or of J)
+function updRows(m, b, colFn) {
+  const p = S.P, eta = `<span class="fn">${fmt(S.eta[S.plot], 4)}</span>`, Ls = it(S.plot);
+  const dW = m === "W1" ? dpW1 : dpW2, db = m === "W1" ? dpb1 : dpb2, n = m === "W1" ? 1 : 2;
+  const line = (sym, nw, old, sl) => `<div class="sym">${sym}</div><div class="num">${term(nw, "new", "nt")}${op("=")}${term(old, "old", "nt")}${op("−")}${eta}${op("×")}${term(sl, "slope", "up")}</div>`;
+  return line(`new ${Wn(n)} = ${Wn(n)} − η × ${fr("d" + Ls, "d" + Wn(n))}`,
+      mat(newOf(m), colFn, dW, 3), mat(p[m], colFn, dW, 3), mat(slopeOf(m), A, null, "g")) +
+    line(`new ${bn(n)} = ${bn(n)} − η × ${fr("d" + Ls, "d" + bn(n))}`,
+      colv(newOf(b), colFn, db, 3), colv(p[b], colFn, db, 3), colv(slopeOf(b), A, null, "g"));
+}
+function row(st, cls, html) { return `<div class="row ${cls} ${rowState(st)}">${html}</div>`; }
+
+function cardIn(R) {
+  return card("in", "Input", `example ${S.cur + 1} of ${S.ex.length}`,
+    [row("f1", "f", `<div class="num"><span class="sym">${it("x")} =</span>${colv(R.x)}</div>`)],
+    [`<div class="note">${it("x")} is data, not a weight: no gradient.</div>`]);
+}
+
+function cardHid(R, p) {
+  const f1 = `<div class="sym">${it("z")} = ${Wn(1)}${it("x")} + ${bn(1)}</div>
+    <div class="num">${colv(R.z, hcol)}${op("=")}${mat(p.W1, i => HC[i], dpW1, 3)}${colv(R.x)}${op("+")}${colv(p.b1, hcol, dpb1, 3)}</div>
+    <div class="exp">${R.z.map((zv, i) => `<div style="color:${HC[i]}">z${sb(i + 1)} = ${p.W1[i].map((w, j) => `${pw(w, 3)}·${pw(R.x[j])}`).join(" + ")} + ${pw(p.b1[i], 3)} = <b>${fmt(zv)}</b></div>`).join("")}</div>`;
+  const off = R.z.map((v, i) => (v <= 0 ? "h" + sb(i + 1) : null)).filter(Boolean);
+  const f2 = `<div class="sym">${it("h")} = ReLU(${it("z")})</div>
+    <div class="num">${colv(R.h, hcol)}${op("=")}<span class="fn">ReLU</span>${colv(R.z, hcol)}</div>
+    <div class="note">Keeps a positive ${it("z")}; turns a negative one into 0.${off.length ? ` Here ${off.join(", ")} ${off.length > 1 ? "are" : "is"} off.` : ""}</div>`;
+  const b3 = `<div class="sym">${dLd(it("h"))} = ${Tt(Wn(2))} ${dLd(it("y"))}</div>
+    <div class="num">${term(colv(R.dh, A, null, "g"), "downstream", "dn")}${op("=")}${term(mat(tr(p.W2), PL, (i, j) => dpW2(j, i)), "local", "loc")}${term(colv(R.dy, A, null, "g"), "upstream", "up")}</div>`;
+  const b4 = `<div class="sym">${dLd(it("z"))} = ${dLd(it("h"))} ⊙ ReLU′(${it("z")})</div>
+    <div class="num">${term(colv(R.dz, A, null, "g"), "downstream", "dn")}${op("=")}${term(colv(R.dh, A, null, "g"), "upstream", "up")}${op("⊙")}${term(colv(R.rp, PL), "local", "loc")}</div>
+    <div class="note">ReLU′ is 1 where ${it("z")} &gt; 0 and 0 where ${it("z")} ≤ 0. ⊙ multiplies entry by entry.</div>`;
+  const b5 = `<div class="sym">${dLd(Wn(1))} = ${dLd(it("z"))} ${Tt(it("x"))} &nbsp; ${dLd(bn(1))} = ${dLd(it("z"))}</div>
+    <div class="num">${term(mat(R.dW1, A, dpW1, "g"), "downstream", "dn")}${op("=")}${term(colv(R.dz, A, null, "g"), "upstream", "up")}${term(rowv(R.x, PL), "local", "loc")}</div>
+    <div class="num">${term(colv(R.db1, A, dpb1, "g"), "downstream", "dn")}${op("=")}${term(colv(R.dz, A, null, "g"), "upstream", "up")}${op("×")}${term(one, "local", "loc")}</div>`;
+  return card("hid", "Hidden layer", `${S.nHid} neuron${S.nHid > 1 ? "s" : ""} · ReLU`,
+    [row("f1", "f", f1), row("f2", "f", f2)], [row("b3", "b", b3), row("b4", "b", b4), row("b5", "b", b5)],
+    [row("upd", "u", updRows("W1", "b1", i => HC[i]))]);
+}
+
+function cardOut(R, p) {
+  const f3 = `<div class="sym">${it("y")} = ${Wn(2)}${it("h")} + ${bn(2)}</div>
+    <div class="num">${colv(R.y, NV)}${op("=")}${mat(p.W2, NV, dpW2, 3)}${colv(R.h, hcol)}${op("+")}${colv(p.b2, NV, dpb2, 3)}</div>
+    <div class="exp">${R.y.map((yv, k) => `<div style="color:${NAVY}">${yN(k)} = ${p.W2[k].map((w, j) => `${pw(w, 3)}·${pw(R.h[j])}`).join(" + ")} + ${pw(p.b2[k], 3)} = <b>${fmt(yv)}</b></div>`).join("")}</div>`;
+  const a = act(), yp = a ? it("p") : it("y");
+  const b1 = `<div class="sym">${dLd(it("y"))} = ${yp} − ${it("t")}</div>
+    <div class="num">${term(colv(R.dy, A, null, "g"), "downstream", "dn")}${op("=")}${term(colv(a ? R.p : R.y, NV, null, a ? 3 : 2), "output", "nt")}${op("−")}${term(colv(R.t), "target", "nt")}</div>
+    <div class="note">${a ? `${actName()} and cross-entropy together, worked as one box: local ${it("p")} − ${it("t")}.` : `Upstream 1 × the loss box's local ${it("y")} − ${it("t")}.`}</div>`;
+  const b2 = `<div class="sym">${dLd(Wn(2))} = ${dLd(it("y"))} ${Tt(it("h"))} &nbsp; ${dLd(bn(2))} = ${dLd(it("y"))}</div>
+    <div class="num">${term(mat(R.dW2, A, dpW2, "g"), "downstream", "dn")}${op("=")}${term(colv(R.dy, A, null, "g"), "upstream", "up")}${term(rowv(R.h, PL), "local", "loc")}</div>
+    <div class="num">${term(colv(R.db2, A, dpb2, "g"), "downstream", "dn")}${op("=")}${term(colv(R.dy, A, null, "g"), "upstream", "up")}${op("×")}${term(one, "local", "loc")}</div>`;
+  return card("out", "Output layer", `${S.nOut} output${S.nOut > 1 ? "s" : ""}`,
+    [row("f3", "f", f3)], [row("b1", "b", b1), row("b2", "b", b2)], [row("upd", "u", updRows("W2", "b2", () => NAVY))]);
+}
+
+function sigSpark(R) {
+  const w = 190, h = 70, pad = 8, lo = -6, hi = 6;
+  const sx = v => pad + (Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo) * (w - 2 * pad);
+  const sy = v => h - 14 - v * (h - 26);
+  let d = ""; for (let k = 0; k <= 60; k++) { const v = lo + (hi - lo) * k / 60; d += (k ? "L" : "M") + sx(v).toFixed(1) + "," + sy(sig(v)).toFixed(1); }
+  let s = `<svg class="spark" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true">
+    <line x1="${pad}" x2="${w - pad}" y1="${sy(0)}" y2="${sy(0)}" stroke="#E1E4EA"/><line x1="${pad}" x2="${w - pad}" y1="${sy(1)}" y2="${sy(1)}" stroke="#E1E4EA" stroke-dasharray="3 3"/>
+    <line x1="${sx(0)}" x2="${sx(0)}" y1="${sy(1) - 4}" y2="${sy(0)}" stroke="#E1E4EA"/>
+    <text x="${w - pad}" y="${sy(1) - 3}" font-size="11" text-anchor="end" fill="${LABELG}">1</text>
+    <text x="${w - pad}" y="${sy(0) + 12}" font-size="11" text-anchor="end" fill="${LABELG}">y →</text>
+    <path d="${d}" fill="none" stroke="${NAVY}" stroke-width="2"/>`;
+  R.y.forEach((v, k) => { s += `<circle cx="${sx(v)}" cy="${sy(R.p[k])}" r="4.5" fill="${NAVY}" stroke="#fff" stroke-width="1.5"/>`; });
+  return s + "</svg>";
+}
+
+function cardAct(R) {
+  let f4;
+  if (S.mode === "bce") {
+    f4 = `<div class="sym">${it("p")} = σ(${it("y")}) = ${fr("1", "1 + e<sup>−" + it("y") + "</sup>")}</div>
+      <div class="num">${colv(R.p, NV, null, 3)}${op("=")}<span class="op">σ</span>${colv(R.y, NV)}</div>
+      ${sigSpark(R)}
+      <div class="note">Each ${it("p")} uses only its own ${it("y")}. Every ${it("p")} is between 0 and 1.</div>`;
+  } else {
+    f4 = `<div class="sym">${it("p")}<sub>${it("k")}</sub> = ${fr("e<sup>" + it("y") + "<sub>" + it("k") + "</sub></sup>", "sum of all e<sup>" + it("y") + "</sup>")}</div>
+      <div class="num"><span class="sym">e<sup>${it("y")}</sup> =</span>${colv(R.ey, NV, null, 3)}<span class="side">total<br><b style="color:${INK}">${fmt(R.esum, 3)}</b></span></div>
+      <div class="num"><span class="sym">${it("p")} =</span>${colv(R.p, NV, null, 3)}<span class="side">each e<sup>${it("y")}</sup><br>÷ ${fmt(R.esum, 3)}</span></div>
+      <div class="note">Every ${it("p")} uses every ${it("y")}. The ${it("p")}'s add up to 1.</div>`;
+  }
+  const b1 = `<div class="note">${actName()} and cross-entropy are worked as one box. Its local gradient is ${it("p")} − ${it("t")}: see the output layer.</div>`;
+  return card("act", actName(), S.mode === "bce" ? "one output at a time" : "all outputs together",
+    [row("f4", "f", f4)], [row("b1", "b", b1)]);
+}
+
+function cardLoss(R) {
+  let f5;
+  const n = S.nOut;
+  if (S.mode === "mse") {
+    const sym = n === 1 ? `${it("L")} = ½(${it("y")} − ${it("t")})<sup>2</sup>` : `${it("L")} = ½ Σ (${it("y")}<sub>${it("k")}</sub> − ${it("t")}<sub>${it("k")}</sub>)<sup>2</sup>`;
+    const parts = R.y.map((v, k) => `(${fmt(v)} − ${pw(R.t[k])})²`).join(" + ");
+    f5 = `<div class="sym">${sym}</div>
+      <div class="num"><span class="sym">${it("t")} =</span>${colv(R.t)}</div>
+      <div class="exp wrap">${it("L")} = ½${n > 1 ? `[${parts}]` : parts} = <b>${fmt(R.L, 3)}</b></div>`;
+  } else if (S.mode === "bce") {
+    const lk = R.y.map((v, k) => Math.max(v, 0) - v * R.t[k] + Math.log1p(Math.exp(-Math.abs(v))));
+    const terms = R.p.map((pv, k) => `${n > 1 ? `${it("t")}<sub>${k + 1}</sub> = ${R.t[k]}: ` : ""}${R.t[k] === 1 ? `−ln ${fmt(pv, 3)}` : `−ln(1 − ${fmt(pv, 3)})`} = ${fmt(lk[k], 3)}`);
+    f5 = `<div class="sym">${it("L")} = −[${it("t")} ln ${it("p")} + (1 − ${it("t")}) ln(1 − ${it("p")})]</div>
+      <div class="num"><span class="sym">${it("t")} =</span>${colv(R.t)}</div>
+      <div class="exp">${n > 1 ? terms.join("<br>") + `<br>add them: ${it("L")} = <b>${fmt(R.L, 3)}</b>` : `${it("L")} = ${terms[0]}`.replace(/= ([^=]*)$/, "= <b>$1</b>")}</div>`;
+  } else {
+    f5 = `<div class="sym">${it("L")} = −Σ ${it("t")}<sub>${it("k")}</sub> ln ${it("p")}<sub>${it("k")}</sub></div>
+      <div class="num"><span class="sym">${it("t")} =</span>${colv(R.t)}<span class="side">true class:<br><b style="color:${INK}">${cname(R.c)}</b></span></div>
+      <div class="exp">Only the true class counts:<br>${it("L")} = −ln ${fmt(R.p[R.c], 3)} = <b>${fmt(R.L, 3)}</b></div>`;
+  }
+  const b1 = `<div class="sym">${dLd(it("L"))} = 1</div><div class="note">The backward pass starts here.</div>`;
+  const sub = { mse: "squared error", bce: "binary cross-entropy", ce: "cross-entropy" }[S.mode];
+  return card("loss", "Loss", sub, [row("f5", "f", f5)], [row("b1", "b", b1)]);
+}
+
+// ------------------------------------------------------------------ diagram
+const mctx = document.createElement("canvas").getContext("2d");
+function meas(s, size = 15, wt = 700) {
+  mctx.font = `${wt} ${size}px "Atkinson Hyperlegible", system-ui, sans-serif`;
+  return mctx.measureText(s).width;
+}
+const q = v => Math.round(v * 10) / 10;
+// sizes, in diagram units
+const RN = 24, ZW = 62, ZH = 42, SP = 120, TOP = 76, BOT = 100;
+const FV = 20, FL = 15, FE = 15, FP = 15;
+function arrow(x1, y1, x2, y2, col, w = 2.6, cls = "") {
+  const a = Math.atan2(y2 - y1, x2 - x1), hl = 10, hw = 5.2;
+  const bx = x2 - hl * Math.cos(a), by = y2 - hl * Math.sin(a);
+  return `<line class="${cls}" x1="${q(x1)}" y1="${q(y1)}" x2="${q(bx)}" y2="${q(by)}" stroke="${col}" stroke-width="${w}" stroke-linecap="round"/>` +
+    `<path d="M${q(x2)},${q(y2)}L${q(bx - hw * Math.sin(a))},${q(by + hw * Math.cos(a))}L${q(bx + hw * Math.sin(a))},${q(by - hw * Math.cos(a))}Z" fill="${col}"/>`;
+}
+function txt(x, y, s, o = {}) {
+  const { size = FL, wt = 700, fill = INK, anchor = "middle", cls = "", fam = "" } = o;
+  return `<text x="${q(x)}" y="${q(y)}" font-size="${size}" font-weight="${wt}" fill="${fill}" text-anchor="${anchor}" class="${cls} ${fam}">${s}</text>`;
+}
+let PILLW = 60;
+function pillU(x, cy, s) {      // left-anchored pill with a new value (the update step)
+  const w = meas(s, FP) + 16;
+  return `<rect x="${q(x)}" y="${q(cy - 12)}" width="${q(w)}" height="24" rx="12" fill="#EAF4EE" stroke="#2E7D4F" stroke-width="1.6"/>` +
+    txt(x + w / 2, cy + 5, s, { size: FP, fill: "#2E7D4F" });
+}
+function pillL(x, cy, s, st) { // left-anchored gradient pill
+  if (st === "off") return "";
+  const w = meas(s, FP) + 16, on = st === "on";
+  return `<rect x="${q(x)}" y="${q(cy - 12)}" width="${q(w)}" height="24" rx="12" fill="${on ? "#FFF4E4" : "#F3F4F6"}" stroke="${on ? AMBER : DONE}" stroke-width="1.6"/>` +
+    txt(x + w / 2, cy + 5, s, { size: FP, fill: on ? AMBERT : DONET });
+}
+const overlap = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+
+function naturalX() {       // column positions when the matrix form is hidden
+  const X = { x: 64 };
+  X.z = X.x + 256; X.h = X.z + 110; X.y = X.h + 256;
+  if (act()) { X.s = X.y + 150; X.p = X.s + 115; X.L = X.p + 205; } else X.L = X.y + 225;
+  return X;
+}
+function diagramH() { return TOP + (Math.max(S.nIn, S.nHid, S.nOut) - 1) * SP + BOT; }
+
+function drawNet(X, W, scale) {
+  const UPD = S.step === "upd";
+  PILLW = meas(UPD ? "→ −00.000" : "−00.00", FP) + 18;
+  const R = S.R, p = S.P, nI = S.nIn, nH = S.nHid, nO = S.nOut, a = act();
+  const maxN = Math.max(nI, nH, nO), H = diagramH(), mid = TOP + (maxN - 1) * SP / 2;
+  const ys = n => range(n).map(i => mid + (i - (n - 1) / 2) * SP);
+  const yI = ys(nI), yH = ys(nH), yO = ys(nO);
+  const avoid = [];
+  let edges = "", nodes = "", labels = "";
+  const st = k => stOf(k);
+  const belowName = (x, y, name, s0) => txt(x, y + RN + 27, name, { wt: 400, fill: s0 === "off" ? OFFT : LABELG });
+  function biasTag(x, y, dk, val, sBias, gval, sG, nm, desc) {
+    const bt = `bias ${(val >= 0 ? "+" : "") + fmtP(val)}`, bw = meas(bt, FL, 400), selB = isSel(dk);
+    labels += `<g class="bias" data-p="${dk}"><rect class="bg" x="${q(x - bw / 2 - 6)}" y="${q(y - 55)}" width="${q(bw + 12)}" height="26" rx="6"/>` +
+      (selB ? `<rect x="${q(x - bw / 2 - 6)}" y="${q(y - 55)}" width="${q(bw + 12)}" height="26" rx="6" fill="none" stroke="${NAVY}" stroke-width="2.2"/>` : "") +
+      txt(x, y - 37, bt, { wt: 400, fill: toneT(sBias, INK) }) + `<title>${nm} = ${fmtP(val)}: ${desc}. Click to nudge it.</title></g>`;
+    labels += UPD ? pillU(x + bw / 2 + 9, y - 42, "→ " + fmtP(S.next[dk])) : pillL(x + bw / 2 + 9, y - 42, fmt(gval, "g"), sG);
+    avoid.push({ x: x - bw / 2 - 7, y: y - 56, w: bw + 16 + PILLW, h: 28 });
+  }
+
+  yI.forEach((y, j) => {
+    const s = st("x"), c = tone(s, INK);
+    nodes += `<circle cx="${X.x}" cy="${q(y)}" r="${RN}" fill="${s === "off" ? "#fff" : c}" stroke="${c}" stroke-width="2"/>`;
+    if (s !== "off") nodes += txt(X.x, y + 7, fmt(R.x[j]), { size: FV, fill: "#fff" });
+    nodes += txt(X.x, y - RN - 11, "x" + sb(j + 1), { size: 17, fill: toneT(s, INK) });
+    avoid.push({ x: X.x - RN - 2, y: y - RN - 28, w: 2 * RN + 4, h: 2 * RN + 30 });
+  });
+  yH.forEach((y, i) => {
+    const col = HC[i], sz = st("z"), sr = st("relu"), shh = st("h");
+    biasTag(X.z, y, dpb1(i), p.b1[i], st("b1"), R.db1[i], st("gb1"), pname({ m: "b1", i }), `bias of h${sb(i + 1)}`);
+    nodes += `<rect x="${X.z - ZW / 2}" y="${q(y - ZH / 2)}" width="${ZW}" height="${ZH}" rx="8" fill="#fff" stroke="${tone(sz, col)}" stroke-width="2.8"/>`;
+    if (sz !== "off") nodes += txt(X.z, y + 7, fmt(R.z[i]), { size: FV, fill: toneT(sz, col) });
+    nodes += arrow(X.z + ZW / 2 + 3, y, X.h - RN - 4, y, tone(sr, col), 2.6);
+    nodes += txt((X.z + ZW / 2 + X.h - RN) / 2, y - 10, "ReLU", { size: 13, fill: toneT(sr, col) });
+    const hc = tone(shh, col);
+    nodes += `<circle cx="${X.h}" cy="${q(y)}" r="${RN}" fill="${shh === "off" ? "#fff" : hc}" stroke="${hc}" stroke-width="2"/>`;
+    if (shh !== "off") nodes += txt(X.h, y + 7, fmt(R.h[i]), { size: FV, fill: "#fff" });
+    labels += belowName(X.z, y, "z" + sb(i + 1), sz) + pillL(X.z + 13, y + RN + 22, fmt(R.dz[i], "g"), st("gz"));
+    labels += belowName(X.h, y, "h" + sb(i + 1), shh) + pillL(X.h + 13, y + RN + 22, fmt(R.dh[i], "g"), st("gh"));
+    avoid.push({ x: X.z - ZW / 2 - 2, y: y - RN - 2, w: X.h - X.z + ZW / 2 + RN + 4, h: 2 * RN + 4 },
+               { x: X.z - 12, y: y + RN + 9, w: X.h - X.z + 26 + PILLW, h: 26 });
+  });
+  yO.forEach((y, k) => {
+    const sy = st("y");
+    biasTag(X.y, y, dpb2(k), p.b2[k], st("b2"), R.db2[k], st("gb2"), pname({ m: "b2", i: k }), `bias of ${yN(k)}`);
+    const c = tone(sy, NAVY), val = fmt(R.y[k]);
+    nodes += `<circle cx="${X.y}" cy="${q(y)}" r="${RN}" fill="${sy === "off" ? "#fff" : c}" stroke="${c}" stroke-width="2"/>`;
+    if (sy !== "off") nodes += txt(X.y, y + 6, val, { size: val.length > 4 ? 15 : FV, fill: "#fff" });
+    labels += belowName(X.y, y, yN(k), sy) + pillL(X.y + 13, y + RN + 22, fmt(R.dy[k], "g"), st("gy"));
+    avoid.push({ x: X.y - RN - 2, y: y - RN - 2, w: 2 * RN + 4, h: 2 * RN + 4 }, { x: X.y - 12, y: y + RN + 9, w: 26 + PILLW, h: 26 });
+  });
+
+  // activation column
+  let last = X.y + RN;
+  if (a) {
+    const sa = st("act"), sp = st("p"), ca = tone(sa, NAVY), RP = 28;
+    if (S.mode === "bce") {
+      nodes += txt(X.s, yO[0] - 38, "sigmoid", { size: 14, fill: toneT(sa, NAVY) });
+      yO.forEach(y => {
+        nodes += arrow(X.y + RN + 2, y, X.s - 23, y, ca, 2.2);
+        nodes += `<rect x="${X.s - 20}" y="${q(y - 18)}" width="40" height="36" rx="8" fill="#fff" stroke="${ca}" stroke-width="2.4"/>`;
+        nodes += txt(X.s, y + 7, "σ", { size: 22, wt: 400, fill: toneT(sa, NAVY), fam: "serif" });
+        nodes += arrow(X.s + 20, y, X.p - RP - 3, y, ca, 2.2);
+      });
+      labels += txt(X.s + 20, yO[nO - 1] + 78, "each p uses only its own y", { size: 14, wt: 400, fill: toneT(sa, "#51576A") });
+    } else {
+      const top = yO[0] - 34, bot = yO[nO - 1] + 34;
+      nodes += txt(X.s, top - 10, "softmax", { size: 14, fill: toneT(sa, NAVY) });
+      nodes += `<rect x="${X.s - 36}" y="${q(top)}" width="72" height="${q(bot - top)}" rx="10" fill="#fff" stroke="${ca}" stroke-width="2.4"/>`;
+      yO.forEach(y1 => yO.forEach(y2 => {
+        nodes += `<line x1="${X.s - 34}" y1="${q(y1)}" x2="${X.s + 34}" y2="${q(y2)}" stroke="${ca}" stroke-width="1.4" opacity="${sa === "on" ? 0.45 : 0.6}"/>`;
+      }));
+      yO.forEach(y => {
+        nodes += arrow(X.y + RN + 2, y, X.s - 38, y, ca, 2.2);
+        nodes += arrow(X.s + 36, y, X.p - RP - 3, y, ca, 2.2);
+      });
+      labels += txt(X.s + 20, bot + 42, "every p uses every y", { size: 14, wt: 400, fill: toneT(sa, "#51576A") });
+    }
+    yO.forEach((y, k) => {
+      const c = tone(sp, NAVY);
+      nodes += `<circle cx="${X.p}" cy="${q(y)}" r="${RP}" fill="#fff" stroke="${c}" stroke-width="2.6"/>`;
+      if (sp !== "off") nodes += txt(X.p, y + 5.5, fmt(R.p[k], 3), { size: 15, fill: toneT(sp, NAVY) });
+      const nm = (nO === 1 ? "p" : "p" + sb(k + 1)) + (S.mode === "ce" ? " · " + cname(k) : "");
+      labels += txt(X.p, y + RP + 22, nm, { wt: 400, fill: sp === "off" ? OFFT : LABELG });
+    });
+    last = X.p + RP;
+  }
+
+  // loss
+  const sl = st("L"), stt = st("t"), cl = tone(sl, INK), lw = 84, lh = 56, lx = X.L - lw / 2;
+  yO.forEach((y, k) => { edges += arrow(last + 2, y, lx - 2, mid + (k - (nO - 1) / 2) * 8, tone(sl, "#6B7080"), 2); });
+  nodes += `<rect x="${lx}" y="${q(mid - lh / 2)}" width="${lw}" height="${lh}" rx="10" fill="#fff" stroke="${cl}" stroke-width="2.8"/>`;
+  nodes += txt(X.L, mid - 9, "L", { size: 14, wt: 400, fill: sl === "off" ? OFFT : LABELG, fam: "serif" });
+  if (sl !== "off") nodes += txt(X.L, mid + 17, fmt(R.L, 3), { size: FV, fill: toneT(sl, INK) });
+  const tstr = S.mode === "mse" ? (nO === 1 ? `t = ${fmt(R.t[0])}` : `t = (${R.t.map(v => fmt(v)).join(", ")})`)
+    : S.mode === "bce" ? (nO === 1 ? `t = ${R.t[0]}` : `t = (${R.t.join(", ")})`) : `t = (${R.t.join(", ")}) · ${cname(R.c)}`;
+  labels += txt(X.L, mid - 70, "target", { size: 14, wt: 400, fill: toneT(stt, LABELG) });
+  labels += txt(X.L, mid - 49, tstr, { size: 17, fill: toneT(stt, INK) });
+  nodes += arrow(X.L, mid - 42, X.L, mid - lh / 2 - 2, tone(stt, INK), 1.8);
+  const gl = st("gL");
+  if (gl !== "off") labels += pillL(X.L - (meas("1", FP) + 16) / 2, mid + lh / 2 + 20, "1", gl);
+
+  // weight edges, labels placed greedily so they do not collide
+  const cands = [0.5, 0.38, 0.62, 0.28, 0.72, 0.2, 0.8];
+  function edge(dk, x1, y1, x2, y2, col, s, gs, name, w, g) {
+    const sel = isSel(dk), c = tone(s, col);
+    let e = `<g class="edge" data-p="${dk}"><line class="hit" x1="${q(x1)}" y1="${q(y1)}" x2="${q(x2)}" y2="${q(y2)}"/>`;
+    if (sel) e += `<line x1="${q(x1)}" y1="${q(y1)}" x2="${q(x2)}" y2="${q(y2)}" stroke="${col}" stroke-width="14" stroke-linecap="round" opacity="0.2"/>`;
+    e += arrow(x1, y1, x2, y2, c, 2.8, "vis");
+    e += `<title>${name} = ${fmtP(w)}: ${pdesc(unkey(dk))}. Click to nudge it.</title></g>`;
+    edges += e;
+    return { x1, y1, x2, y2, s, gs, name, w, g, col, sel, dk };
+  }
+  function place(E, showLab) {
+    if (!showLab) return;
+    E.forEach(e => {
+      const nw = meas(`${e.name} = −0.000`, FE), w = nw + 6 + PILLW, h = 26;
+      let best = null, bo = Infinity;
+      for (const t of cands) {
+        const px = e.x1 + (e.x2 - e.x1) * t, py = e.y1 + (e.y2 - e.y1) * t;
+        const b = { x: px - w / 2, y: py - h / 2, w, h };
+        const o = avoid.reduce((s, r) => s + overlap(r, b), 0);
+        if (o < bo) { bo = o; best = b; }
+        if (o === 0) break;
+      }
+      avoid.push(best);
+      const up = UPD ? "→ " + fmtP(S.next[e.dk]) : null;
+      const lab = `${e.name} = ${fmtP(e.w)}`, lw2 = meas(lab, FE), gw = UPD ? meas(up, FP) + 22 : e.gs === "off" ? 0 : meas(fmt(e.g, "g"), FP) + 22;
+      const x0 = best.x + (best.w - lw2 - gw) / 2, cy = best.y + h / 2;
+      labels += `<g data-p="${e.dk}"><rect x="${q(x0 - 4)}" y="${q(cy - 11)}" width="${q(lw2 + 8)}" height="22" rx="5" fill="#fff" opacity="0.93"/>` +
+        txt(x0, cy + 5.5, lab, { size: FE, anchor: "start", fill: toneT(e.s, e.col) }) +
+        (e.sel ? `<line x1="${q(x0)}" x2="${q(x0 + lw2)}" y1="${q(cy + 10)}" y2="${q(cy + 10)}" stroke="${e.col}" stroke-width="2.2"/>` : "") + "</g>";
+      labels += UPD ? pillU(x0 + lw2 + 6, cy, up) : pillL(x0 + lw2 + 6, cy, fmt(e.g, "g"), e.gs);
+    });
+  }
+  const E1 = [], E2 = [];
+  for (let i = 0; i < nH; i++) for (let j = 0; j < nI; j++)
+    E1.push(edge(dpW1(i, j), X.x + RN + 1, yI[j], X.z - ZW / 2 - 3, yH[i], HC[i], st("W1"), st("gW1"), pname({ m: "W1", i, j }), p.W1[i][j], R.dW1[i][j]));
+  for (let k = 0; k < nO; k++) for (let j = 0; j < nH; j++)
+    E2.push(edge(dpW2(k, j), X.h + RN + 1, yH[j], X.y - RN - 3, yO[k], NAVY, st("W2"), st("gW2"), pname({ m: "W2", i: k, j }), p.W2[k][j], R.dW2[k][j]));
+  place(E1, E1.length <= 12);
+  place(E2, E2.length <= 12);
+
+  const svg = $("#net");
+  svg.setAttribute("viewBox", `0 0 ${q(W)} ${H}`);
+  svg.setAttribute("width", q(W * scale)); svg.setAttribute("height", q(H * scale));
+  svg.innerHTML = edges + nodes + labels;
+}
+
+// ------------------------------------------------------------------ render pieces
+function compute() {
+  S.P = P();
+  S.runs = S.ex.map(e => runEx(S.P, e));
+  S.R = S.runs[S.cur];
+  S.J = mean(S.runs.map(r => r.L));
+  S.next = stepped();
+}
+const skey = () => `${S.nIn}-${S.nHid}-${S.nOut}-${S.mode}`;
+
+// ------------------------------------------------------------------ gradient descent: every number at once
+const ETAS = [0.0005, 0.001, 0.002, 0.004, 0.005, 0.01, 0.02, 0.03, 0.05, 0.1];
+const objVal = () => (S.plot === "L" ? S.R.L : S.J);
+// the slope the update uses: this example's L, or J (the average of the examples' slopes)
+const slopeAll = s => (S.plot === "L" ? gradOf(S.R, s) : mean(S.runs.map(r => gradOf(r, s))));
+function stepped() {                       // every number after one update step from the current slopes
+  const eta = S.eta[S.plot], out = {};
+  for (const s of plist()) out[pkey(s)] = getv(s) - eta * slopeAll(s);
+  return out;
+}
+function slopeOf(m) {                      // a slope matrix or column, for the matrix form
+  const all = (S.plot === "L" ? [S.R] : S.runs).map(r => r["d" + m]);
+  return Array.isArray(all[0][0]) ? all[0].map((row, i) => row.map((_, j) => mean(all.map(a => a[i][j]))))
+    : all[0].map((_, i) => mean(all.map(a => a[i])));
+}
+function newOf(m) {
+  const p = S.P[m];
+  return Array.isArray(p[0]) ? p.map((row, i) => row.map((_, j) => S.next[`${m}.${i}.${j}`])) : p.map((_, i) => S.next[`${m}.${i}.`]);
+}
+const snapshot = () => ({ W1: S.W1.map(r => r.slice()), b1: S.b1.slice(), W2: S.W2.map(r => r.slice()), b2: S.b2.slice() });
+function oneRound() {                      // one update step of every number; false if the loss blew up
+  compute();
+  if (!S.log) S.log = { start: snapshot(), vals: [objVal()] };
+  const nw = S.next;
+  for (const k in nw) setv(unkey(k), nw[k]);
+  compute();
+  const v = objVal();
+  S.log.vals.push(v);
+  return isFinite(v) && v < 1e6;
+}
+let ptimer = 0;
+function stopPlay() { clearTimeout(ptimer); ptimer = 0; if (S) S.playing = false; }
+function manual() { stopPlay(); S.log = null; S.stopWhy = null; }   // a number changed by hand: a fresh start
+function runRounds(k) {                    // k rounds at once; stops early on a blow-up, a zero loss or no change
+  S.stopWhy = null;
+  for (let r = 0; r < k; r++) {
+    const ok = oneRound(), vs = S.log.vals, v = vs[vs.length - 1], prev = vs[vs.length - 2];
+    if (!ok) { S.stopWhy = "blow"; break; }
+    if (v < 1e-4) { S.stopWhy = "zero"; break; }
+    if (Math.abs(prev - v) <= 1e-7 * Math.max(1e-3, v)) { S.stopWhy = "flat"; break; }
+    if (vs.length > 3000) { S.stopWhy = "max"; break; }
+  }
+  S.step = "fall";
+}
+function playTick() {
+  const n = S.log ? S.log.vals.length - 1 : 0;
+  runRounds(n < 30 ? 1 : n < 100 ? 3 : 10);   // watch the first rounds one by one, then faster
+  if (S.stopWhy) stopPlay();
+  render({ partial: true });
+  if (S.playing) ptimer = setTimeout(playTick, 180);
+}
+
+function renderToolbar() {
+  $("#inVal").textContent = S.nIn; $("#hidVal").textContent = S.nHid; $("#outVal").textContent = S.nOut;
+  $("#inDec").disabled = S.nIn <= 1; $("#inInc").disabled = S.nIn >= MAXI;
+  $("#hidDec").disabled = S.nHid <= 1; $("#hidInc").disabled = S.nHid >= MAXH;
+  $("#outDec").disabled = S.nOut <= (S.mode === "ce" ? 2 : 1); $("#outInc").disabled = S.nOut >= MAXO;
+  $("#lossSel").value = S.mode;
+  $("#laBtn").setAttribute("aria-pressed", S.la);
+  $("#main").classList.toggle("la", S.la);
+  $("#lgLocal").hidden = !S.la;
+}
+
+function renderSteps() {
+  const L = seq();
+  let h = `<span class="grp">Forward</span>`, n = 0;
+  L.forEach(st => {
+    if (st === "b1") h += `<span class="grp bk">Backward</span>`;
+    if (st === "upd") h += `<span class="grp up">Update</span>`;
+    const lbl = typeof STEPLBL[st] === "function" ? STEPLBL[st]() : STEPLBL[st];
+    const num = st === "fall" || st === "ball" ? "" : `<span class="n">${++n}</span>`;
+    const kind = st === "upd" ? "u" : st === "ball" || st[0] === "b" ? "b" : "f";
+    h += `<button class="pill ${kind}" data-step="${st}" aria-pressed="${S.step === st}">${num}${lbl}</button>`;
+  });
+  $("#steps").innerHTML = h;
+  const idx = L.indexOf(S.step);
+  $("#prevBtn").disabled = idx <= 0; $("#nextBtn").disabled = false;
+  $("#nextBtn").textContent = idx <= 0 ? "Start tracing →" : S.step === "upd" ? "Take the step →" : "Next →";
+}
+
+function explainHTML() {
+  const st = S.step, R = S.R, n = S.nOut;
+  const rule = (dn, up, loc) => `<br><span class="rule">downstream = <span class="amb">upstream</span> × <span class="plm">local</span>:</span> ${dn} = <span class="amb">${up}</span> × <span class="plm">${loc}</span>`;
+  const offs = R.z.map((v, i) => (v <= 0 ? "h" + sb(i + 1) : null)).filter(Boolean);
+  switch (st) {
+    case "fall": return `<b>The forward pass.</b> Values flow left to right, ending in the loss ${it("L")} = ${fmt(R.L, 3)}. Press <b>Start tracing</b> or <kbd>→</kbd> to go one layer at a time. Click any weight or bias to nudge it.`;
+    case "ball": return `<b>Every gradient</b> (amber): how much ${it("L")} changes per small nudge of that one number, with the others held still. Together they make the gradient.`;
+    case "f1": return `<b>Layer 1: weighted sums.</b> Each hidden neuron multiplies every input by its weight, adds them up, then adds its bias.${S.la ? ` Row <i>i</i> of ${Wn(1)} holds the weights into neuron <i>i</i>: ${it("z")} = ${Wn(1)}${it("x")} + ${bn(1)}.` : ""}`;
+    case "f2": return `<b>ReLU.</b> Each neuron keeps its ${it("z")} if it is positive, and outputs 0 otherwise.${offs.length ? ` Here ${offs.join(" and ")} ${offs.length > 1 ? "are" : "is"} off: ${it("z")} ≤ 0, so ${it("h")} = 0.` : ""}`;
+    case "f3": return `<b>Layer 2: the output.</b> The same recipe again, now on ${it("h")}.${S.la ? ` ${it("y")} = ${Wn(2)}${it("h")} + ${bn(2)}.` : ""} ${act() ? `These ${it("y")}'s are scores; the next step turns them into probabilities.` : `With squared error, ${it("y")} is the network's answer.`}`;
+    case "f4": return S.mode === "bce"
+      ? `<b>Sigmoid.</b> Squashes each score into a probability between 0 and 1: ${it("p")} = σ(${it("y")}) = ${fr("1", "1 + e<sup>−" + it("y") + "</sup>")}. Each ${it("p")} uses only its own ${it("y")}${n > 1 ? ": the outputs are separate yes/no questions" : ""}.`
+      : `<b>Softmax.</b> Turns all ${n} scores into ${n} probabilities together: raise e to each score, then divide each by the total. Every ${it("p")} uses every ${it("y")}, and the ${it("p")}'s add up to 1.`;
+    case "f5": return S.mode === "mse"
+      ? `<b>The loss.</b> Compare the output with the target: ${it("L")} = ½(${it("y")} − ${it("t")})²${n > 1 ? ", added over the outputs" : ""} = ${fmt(R.L, 3)}.`
+      : S.mode === "bce"
+        ? `<b>Binary cross-entropy.</b> For each output: −ln ${it("p")} if ${it("t")} = 1, −ln(1 − ${it("p")}) if ${it("t")} = 0. Here ${it("L")} = ${fmt(R.L, 3)}.`
+        : `<b>Cross-entropy.</b> Only the probability of the true class (${cname(R.c)}) counts: ${it("L")} = −ln ${fmt(R.p[R.c], 3)} = ${fmt(R.L, 3)}.`;
+    case "b1": return act()
+      ? `<b>Start at the end.</b> ${actName()} and cross-entropy are worked as one box, whose local gradient is simply ${it("p")} − ${it("t")}.` + rule(dLd(it("y")), "1", `(${it("p")} − ${it("t")})`)
+      : `<b>Start at the end.</b> The loss box: upstream ${dLd(it("L"))} = 1, local ${it("y")} − ${it("t")}.` + rule(dLd(it("y")), "1", `(${it("y")} − ${it("t")})`);
+    case "b2": return `<b>Output weights and bias.</b> Each weight multiplies an ${it("h")}, so its local gradient is that ${it("h")}. The bias's local gradient is 1.` + rule(dLd(it("v")), dLd(it("y")), it("h"));
+    case "b3": return `<b>Back to the hidden layer.</b> Each ${it("h")} is multiplied by a weight on its way out, so its local gradient is that weight.${n > 1 ? ` An ${it("h")} feeds every output, so its pieces add up.` : ""}` + rule(dLd(it("h")), dLd(it("y")), it("v"));
+    case "b4": return `<b>Through ReLU.</b> Local gradient 1 where ${it("z")} &gt; 0; 0 where ${it("z")} ≤ 0 (the neuron is off, so a small nudge changes nothing).${offs.length ? ` Here ${offs.join(" and ")} ${offs.length > 1 ? "are" : "is"} off: everything feeding ${offs.length > 1 ? "them" : "it"} gets gradient 0.` : ""}` + rule(dLd(it("z")), dLd(it("h")), "ReLU′(" + it("z") + ")");
+    case "b5": return `<b>Layer 1 weights and biases.</b> Each weight multiplies an input, so its local gradient is that ${it("x")}. Each bias has local gradient 1. That completes the gradient.` + rule(dLd(it("w")), dLd(it("z")), it("x"));
+    case "upd": {
+      const sl = S.sel, g = slopeAll(sl), eta = S.eta[S.plot], old = getv(sl);
+      const which = S.plot === "L" ? `the slope of this example's loss ${it("L")}` : `the slope of ${it("J")}: the average of the ${S.ex.length} examples' slopes`;
+      return `<b>The update step.</b> Every weight and bias takes one step against its own slope, all at once: new = old − η × slope, with η = ${fmt(eta, 4)} and ${which}. ` +
+        `For ${pnameH(sl)}: ${fmtP(old)} − ${fmt(eta, 4)} × ${pw(g, 3)} = <b>${fmtP(old - eta * g)}</b>. The green pills show every new value. ` +
+        `<b>Take the step</b> to start the next round with them.`;
+    }
+  }
+  return "";
+}
+
+function renderStage(remeasure) {
+  const cardsEl = $("#cards"), wrap = $("#stagewrap"), svg = $("#net");
+  cardsEl.hidden = !S.la;
+  if (!S.la) {
+    cardsEl.innerHTML = "";
+    const X = naturalX(), W = X.L + 100;
+    const avail = wrap.clientWidth - 16;
+    const scale = Math.max(0.72, Math.min(1.3, avail / W));
+    drawNet(X, W, scale);
+  } else {
+    const R = S.R, p = S.P;
+    const cards = [cardIn(R), cardHid(R, p), cardOut(R, p), ...(act() ? [cardAct(R)] : []), cardLoss(R)];
+    cardsEl.innerHTML = cards.join("");
+    const els = [...cardsEl.children];
+    const key = skey();
+    if (remeasure || S.key !== key || !S.widths || S.widths.length !== els.length) {
+      cardsEl.classList.add("measuring");
+      S.widths = els.map(c => Math.ceil(c.getBoundingClientRect().width) + 6);
+      cardsEl.classList.remove("measuring");
+      S.key = key;
+    }
+    els.forEach((c, k) => { c.style.width = S.widths[k] + "px"; c.style.marginLeft = ""; });
+    // keep the diagram's columns far enough apart for edges and their labels
+    const GAP = 20, wd = S.widths, cols = els.map(c => c.dataset.col);
+    const need = { hid: 256 + 55, out: 55 + 256, act: 150 + 55, loss: act() ? 55 + 205 : 225 };
+    for (let k = 1; k < els.length; k++) {
+      const nat = wd[k - 1] / 2 + GAP + wd[k] / 2, want = need[cols[k]] || 0;
+      if (want > nat) els[k].style.marginLeft = (want - nat) + "px";
+    }
+    svg.setAttribute("width", 10);
+    const W = $("#stage").clientWidth, cx = {};
+    els.forEach(c => { cx[c.dataset.col] = c.offsetLeft + c.offsetWidth / 2; });
+    const X = { x: cx.in, z: cx.hid - 55, h: cx.hid + 55, y: cx.out, s: act() ? cx.act - 55 : 0, p: act() ? cx.act + 55 : 0, L: cx.loss };
+    drawNet(X, W, 1);
+  }
+  const R0 = S.R;
+  const tdesc = S.mode === "mse" ? (S.nOut === 1 ? `t = ${fmt(R0.t[0])}` : `t = (${R0.t.map(v => fmt(v)).join(", ")})`)
+    : S.mode === "bce" ? `t = ${S.nOut === 1 ? R0.t[0] : "(" + R0.t.join(", ") + ")"}` : `true class ${cname(R0.c)}`;
+  $("#ctx").innerHTML = `Example ${S.cur + 1} of ${S.ex.length}: x = (${R0.x.map(v => fmt(v)).join(", ")}), ${tdesc} → L = ${fmt(R0.L, 3)}`;
+  const ex = $("#explain");
+  ex.innerHTML = explainHTML();
+  ex.classList.toggle("back", backShown());
+  ex.classList.toggle("upd", S.step === "upd");
+}
+
+// ------------------------------------------------------------------ nudge panel + plot
+// where the panel opens: the number that lowers the loss most when moved, alone, to its lowest point
+// (ties: the one that has to move farther)
+function pickDefault() {
+  compute();
+  const v0 = objVal();
+  let best = null;
+  for (const s of plist()) {
+    const qn = P(), c = getv(s);
+    const f = th => { setIn(qn, s, th); return S.plot === "L" ? runEx(qn, S.ex[S.cur]).L : mean(S.ex.map(e => runEx(qn, e).L)); };
+    const ts = range(481).map(k => c - SPAN + 2 * SPAN * k / 480), fs = ts.map(f);
+    const mn = Math.min(...fs);
+    let at = c, dist = Infinity;                       // the nearest place where the loss is lowest
+    ts.forEach((t, k) => { if (fs[k] <= mn + 1e-9 && Math.abs(t - c) < dist) { dist = Math.abs(t - c); at = t; } });
+    const drop = v0 - mn;
+    if (!best || drop > best.drop + 1e-6 || (Math.abs(drop - best.drop) <= 1e-6 && dist > best.dist)) best = { s, drop, dist };
+  }
+  S.sel = best.s; S.home = getv(best.s);
+}
+function curveFn(mode) {
+  const qn = P(), s = S.sel, ex = S.ex;
+  return th => {
+    setIn(qn, s, th);
+    return mode === "L" ? runEx(qn, ex[S.cur]).L : mean(ex.map(e => runEx(qn, e).L));
+  };
+}
+function niceCeil(v) {
+  if (v <= 0) return 1;
+  const e = Math.pow(10, Math.floor(Math.log10(v))), f = v / e;
+  return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * e;
+}
+const slopeNow = () => (S.plot === "L" ? gradOf(S.R, S.sel) : mean(S.runs.map(r => gradOf(r, S.sel))));
+let plotGeom = null;
+function drawPlot() {
+  const svg = $("#plot"), Wd = Math.round(Math.max(340, Math.min(760, svg.clientWidth || 400))), Ht = Wd < 520 ? 270 : 300;
+  const ml = 48, mr = 14, mt = 30, mb = 44, FS = 15;
+  svg.setAttribute("viewBox", `0 0 ${Wd} ${Ht}`);
+  const pw_ = Wd - ml - mr, ph = Ht - mt - mb;
+  const f = curveFn(S.plot), lo = S.home - SPAN, hi = S.home + SPAN, N = 241;
+  const xs = range(N).map(k => lo + (hi - lo) * k / (N - 1)), ys = xs.map(f);
+  const th = getv(S.sel), v = S.plot === "L" ? S.R.L : S.J, g = slopeNow();
+  const fh = f(S.home);
+  let top = Math.max(fh * 3, fh + 6, 4);
+  top = Math.min(top, Math.max(...ys) * 1.08);
+  top = niceCeil(Math.max(top, v * 1.15, 0.5));
+  const sx = t => ml + (t - lo) / (hi - lo) * pw_, sy = L => mt + ph - L / top * ph;
+  plotGeom = { ml, pw_, lo, hi, Wd, f, sx, sy, top, mt, ph };
+  const Lsym = S.plot;
+  let s = `<defs><clipPath id="pclip"><rect x="${ml}" y="${mt - 2}" width="${pw_}" height="${ph + 2}"/></clipPath></defs>`;
+  [0, top / 2, top].forEach(t => {
+    s += `<line x1="${ml}" x2="${ml + pw_}" y1="${q(sy(t))}" y2="${q(sy(t))}" stroke="${t === 0 ? "#9CA1AD" : "#ECEEF2"}" stroke-width="${t === 0 ? 1.3 : 1}"/>`;
+    s += txt(ml - 7, sy(t) + 5, fmt(t, 2), { size: FS - 1, wt: 400, fill: "#51576A", anchor: "end" });
+  });
+  for (let t = Math.ceil(lo / 2) * 2; t <= hi + 1e-9; t += 2) {
+    s += `<line x1="${q(sx(t))}" x2="${q(sx(t))}" y1="${mt + ph}" y2="${mt + ph + 5}" stroke="#9CA1AD"/>`;
+    s += txt(sx(t), mt + ph + 20, fmt(t), { size: FS - 1, wt: 400, fill: "#51576A" });
+  }
+  s += txt(ml + pw_, mt + ph + 40, pname(S.sel) + " →", { size: FS + 1, fill: INK, anchor: "end" });
+  s += txt(ml - 8, mt - 12, Lsym, { size: 19, fill: INK, anchor: "end", fam: "serif" });
+  s += `<path d="M${q(sx(S.home))},${mt + ph + 25}l-5,8h10z" fill="#9CA1AD"/>`;
+  s += txt(sx(S.home) + 8, mt + ph + 38, "start", { size: 13, wt: 400, fill: "#737888", anchor: "start" });
+  let d = ""; xs.forEach((t, k) => { d += (k ? "L" : "M") + q(sx(t)) + "," + q(sy(Math.min(ys[k], top * 3))); });
+  s += `<g clip-path="url(#pclip)"><path d="${d}" fill="none" stroke="${pcol(S.sel)}" stroke-width="2.8" stroke-linejoin="round"/>`;
+  let km = 0; ys.forEach((y, k) => { if (y < ys[km] - 1e-12) km = k; });
+  s += `<circle cx="${q(sx(xs[km]))}" cy="${q(sy(ys[km]))}" r="5.5" fill="#fff" stroke="${INK}" stroke-width="1.8"/>`;
+  const kx = pw_ / (hi - lo), ky = ph / top;
+  let dx = kx, dyv = -g * ky; const nn = Math.hypot(dx, dyv); dx = dx / nn * 70; dyv = dyv / nn * 70;
+  const px = sx(th), py = sy(v);
+  s += `<line x1="${q(px - dx)}" y1="${q(py - dyv)}" x2="${q(px + dx)}" y2="${q(py + dyv)}" stroke="${AMBER}" stroke-width="3" stroke-linecap="round"/></g>`;
+  // downhill arrow, just above the dot, on the downhill side
+  const ay = Math.max(mt + 10, Math.min(mt + ph - 8, py - 22));
+  if (Math.abs(g) > 1e-9) {
+    const dir = -Math.sign(g), x2 = Math.max(ml + 4, Math.min(ml + pw_ - 4, px + dir * 56));
+    s += arrow(px, ay, x2, ay, INK, 2.4);
+    s += txt(x2 + dir * 6, ay + 5, `${Lsym} goes down`, { size: FS, fill: INK, anchor: dir > 0 ? "start" : "end", cls: "halo" });
+  }
+  s += `<line x1="${q(px)}" x2="${q(px)}" y1="${q(py)}" y2="${mt + ph}" stroke="${INK}" stroke-width="1" stroke-dasharray="3 3" opacity=".5"/>`;
+  s += `<circle cx="${q(px)}" cy="${q(py)}" r="8" fill="${INK}" stroke="#fff" stroke-width="2.5"/>`;
+  // slope label at the uphill end of the tangent
+  const sl = `slope ${fmt(g, "g")}`, slw = meas(sl, FS) + 8;
+  let ux = g < 0 ? px - dx - 6 : px + dx + 6, uy = (g < 0 ? py - dyv : py + dyv) - 8, anc = g < 0 ? "end" : "start";
+  if (Math.abs(g) < 1e-9) { ux = px; uy = py - 18; anc = "middle"; }
+  if (anc === "end" && ux - slw < ml) ux = ml + slw;
+  if (anc === "start" && ux + slw > ml + pw_) ux = ml + pw_ - slw;
+  s += txt(ux, Math.max(mt + 14, Math.min(mt + ph - 26, uy)), sl, { size: FS + 1, fill: AMBERT, anchor: anc, cls: "halo" });
+  s += `<g id="hov"></g><rect id="phit" x="${ml}" y="${mt}" width="${pw_}" height="${ph}" fill="transparent" style="cursor:crosshair"/>`;
+  svg.innerHTML = s;
+}
+function hover(evt) {
+  if (!plotGeom) return;
+  const { ml, pw_, lo, hi, Wd, f, sx, sy, top, mt, ph } = plotGeom;
+  const r = $("#plot").getBoundingClientRect();
+  const X0 = (evt.clientX - r.left) / r.width * Wd;
+  const t = r1(Math.max(lo, Math.min(hi, lo + (X0 - ml) / pw_ * (hi - lo))));
+  const v = f(t);
+  const label = `${pname(S.sel)} = ${fmt(t)} → ${S.plot} = ${fmt(v, 3)}`;
+  const w = meas(label, 13.5) + 16, bx = Math.min(ml + pw_ - w, Math.max(ml, sx(t) - w / 2));
+  $("#hov").innerHTML = `<line x1="${q(sx(t))}" x2="${q(sx(t))}" y1="${mt}" y2="${mt + ph}" stroke="#9CA1AD" stroke-dasharray="2 3"/>` +
+    (v <= top ? `<circle cx="${q(sx(t))}" cy="${q(sy(v))}" r="5" fill="#fff" stroke="${INK}" stroke-width="1.6"/>` : "") +
+    `<rect x="${q(bx)}" y="${mt}" width="${q(w)}" height="24" rx="6" fill="${INK}"/>` + txt(bx + w / 2, mt + 16.5, label, { size: 13.5, fill: "#fff" });
+  return t;
+}
+
+let pselKey = null;
+function renderNudge() {
+  const list = plist(), k = skey();
+  if (pselKey !== k) {
+    $("#psel").innerHTML = list.map(s => `<option value="${pkey(s)}">${pname(s)} · ${pdesc(s)}</option>`).join("");
+    pselKey = k;
+  }
+  $("#psel").value = pkey(S.sel);
+  const th = getv(S.sel), lo = r1(S.home - SPAN), hi = r1(S.home + SPAN), nm = pnameH(S.sel);
+  $("#pdot").style.background = pcol(S.sel);
+  $("#pname").innerHTML = nm;
+  $("#pval").textContent = fmtP(th);
+  for (const id of ["#pslider", "#mbSlider"]) { const sl = $(id); sl.min = lo; sl.max = hi; sl.value = th; }
+  $("#phome").textContent = `Back to ${fmtP(S.home)}`;
+  for (const id of ["#pminus", "#mbMinus"]) $(id).disabled = th <= lo + 1e-9;
+  for (const id of ["#pplus", "#mbPlus"]) $(id).disabled = th >= hi - 1e-9;
+  $("#phome").disabled = Math.abs(th - S.home) < 1e-9;
+  $("#modeL").setAttribute("aria-pressed", S.plot === "L"); $("#modeJ").setAttribute("aria-pressed", S.plot === "J");
+  drawPlot();
+  const g = slopeNow(), v = S.plot === "L" ? S.R.L : S.J, Lsym = S.plot;
+  const f = curveFn(S.plot); let bestT = S.home - SPAN, bestV = Infinity;
+  for (let k2 = 0; k2 <= 1200; k2++) { const t = S.home - SPAN + 2 * SPAN * k2 / 1200, fv = f(t); if (fv < bestV - 1e-12) { bestV = fv; bestT = t; } }
+  $("#readout").innerHTML =
+    `<div class="ro"><div class="k">${Lsym === "L" ? `loss <i>L</i>, example ${S.cur + 1}` : "cost <i>J</i>, all examples"}</div><div class="v">${fmt(v, 3)}</div></div>` +
+    `<div class="ro slope"><div class="k">slope ${fr("d<i>" + Lsym + "</i>", "d" + nm)}</div><div class="v">${fmt(g, "g")}</div></div>`;
+  let msg;
+  const s = S.sel, R = S.R;
+  if (Math.abs(g) < 1e-9) {
+    msg = `<b>Slope 0:</b> a small nudge does not change ${Lsym} here.`;
+    if (S.plot === "L" && (s.m === "W1" || s.m === "b1") && R.z[s.i] <= 0) msg += ` h${sb(s.i + 1)} is off.`;
+    else if (S.plot === "L" && s.m === "W2" && R.h[s.j] === 0) msg += ` h${sb(s.j + 1)} is 0.`;
+  } else {
+    msg = `To bring ${Lsym} down, move ${nm} <b>${g > 0 ? "left" : "right"}</b>.`;
+  }
+  $("#pmsg").innerHTML = msg;
+  const lowest = `Lowest ${Lsym} along ${nm}: <b>${fmt(bestV, 3)}</b> at ${fmt(r1(bestT))}.`;
+  const moving = S.log && S.log.vals.length > 1;
+  $("#phint").innerHTML = moving
+    ? `All the numbers are moving, so this curve moves too.`
+    : `Only ${nm} moves; the others stay put.` + (S.plot === "L" && bestV < 1e-3 ? zeroHint(f, bestT, v) : "");
+  $("#mbName").innerHTML = `${nm}`;
+  $("#mbVal").textContent = fmtP(th);
+  $("#mbStat").innerHTML = `${Lsym} = <b>${fmt(v, 3)}</b> · slope <span class="amb">${fmt(g, "g")}</span>`;
+  drawMini(f, v, th);
+}
+function zeroHint(f, bestT, v) {                      // L can reach 0 with this number alone
+  const fits = d => f(onGrid(bestT, d)) < 0.0005;
+  if (v < 0.0005 || fits(0.1)) return ` Alone, it can make ${it("L")} 0: try <b>J · all</b>.`;
+  if (fits(0.01)) return ` Alone, it can make ${it("L")} 0: fine-tune with <b>−</b> and <b>+</b> to land on it.`;
+  return ` Alone, it can bring ${it("L")} close to 0: try <b>J · all</b>.`;
+}
+function drawMini(f, v, th) {
+  const w = 150, h = 40, lo = S.home - SPAN, hi = S.home + SPAN, N = 90;
+  const xs = range(N).map(k => lo + (hi - lo) * k / (N - 1)), ys = xs.map(f);
+  const top = niceCeil(Math.max(Math.min(Math.max(f(S.home) * 3, 4), Math.max(...ys)), v * 1.15, 0.5));
+  const sx = t => 2 + (t - lo) / (hi - lo) * (w - 4), sy = L => h - 3 - Math.min(L, top * 1.5) / top * (h - 6);
+  let d = ""; xs.forEach((t, k) => { d += (k ? "L" : "M") + q(sx(t)) + "," + q(sy(ys[k])); });
+  $("#mbPlot").innerHTML = `<clipPath id="mclip"><rect x="0" y="0" width="${w}" height="${h}"/></clipPath><g clip-path="url(#mclip)"><line x1="0" x2="${w}" y1="${h - 3}" y2="${h - 3}" stroke="#D5D9E0"/><path d="${d}" fill="none" stroke="${pcol(S.sel)}" stroke-width="2"/></g><circle cx="${q(sx(th))}" cy="${q(sy(v))}" r="4" fill="${INK}" stroke="#fff" stroke-width="1.5"/>`;
+}
+
+// ------------------------------------------------------------------ gradient descent panel
+function renderTrain() {
+  const sel = $("#tEta");
+  if (!sel.options.length) sel.innerHTML = ETAS.map(e => `<option value="${e}">${e}</option>`).join("");
+  sel.value = String(S.eta[S.plot]);
+  $("#glead").innerHTML = `Every round: new = old − η × slope, for every weight and bias.`;
+  $("#tPlay").textContent = S.playing ? "Pause" : "Play";
+  $("#tBack").disabled = !S.log;
+  const sym = S.plot, vals = S.log ? S.log.vals : [objVal()], n = vals.length - 1, v = vals[n];
+  let m;
+  if (n === 0) {
+    m = `η = ${fmt(S.eta[sym], 4)} suits ${it(sym)} here; try others.`;
+  } else {
+    const first = vals.slice(0, Math.min(6, vals.length)).map(x => fmt(x, 2));
+    m = `${first.join(", ")}${n >= 6 ? ", …" : ""}`;
+    if (S.stopWhy === "blow") m += ` <b>${it(sym)} is blowing up: η is too big.</b>`;
+    else if (S.stopWhy === "zero") m += ` <b>${it(sym)} ≈ 0:</b> the network fits ${sym === "L" ? "this example" : `all ${S.ex.length} examples`}.`;
+    else if (S.stopWhy === "flat") m += ` <b>${it(sym)} has stopped changing.</b>`;
+    else if (S.stopWhy === "max") m += ` Stopped after ${n} rounds.`;
+    else if (vals[n] > vals[n - 1]) m += ` <b>${it(sym)} went up:</b> η is too big here.`;
+    const mx = Math.max(...vals.filter(x => isFinite(x)));
+    if (S.stopWhy !== "blow" && mx > 1.5 * vals[0] && !(vals[n] > vals[n - 1])) m += ` It jumped to ${fmt(mx, 2)} in round ${vals.indexOf(mx)}: η is too big.`;
+  }
+  $("#tmsg").innerHTML = m;
+  drawTrainPlot(vals);
+}
+function drawTrainPlot(vals) {
+  const svg = $("#tplot"), Wd = Math.round(Math.max(320, Math.min(760, svg.clientWidth || 420))), Ht = 175;
+  const ml = 50, mr = 16, mt = 30, mb = 40, FS = 14;
+  svg.setAttribute("viewBox", `0 0 ${Wd} ${Ht}`);
+  const pw_ = Wd - ml - mr, ph = Ht - mt - mb, n = vals.length - 1;
+  const nmax = n <= 10 ? 10 : niceCeil(n);
+  const fin = vals.filter(v => isFinite(v));
+  const top = niceCeil(Math.min(Math.max(...fin, 0.5), Math.max(vals[0] * 4, 1)));
+  const sx = r => ml + r / nmax * pw_, sy = v => mt + ph - Math.min(isFinite(v) ? v : top, top * 1.05) / top * ph;
+  let s = `<defs><clipPath id="tclip"><rect x="${ml - 6}" y="${mt - 8}" width="${pw_ + 12}" height="${ph + 14}"/></clipPath></defs>`;
+  [0, top / 2, top].forEach(t => {
+    s += `<line x1="${ml}" x2="${ml + pw_}" y1="${q(sy(t))}" y2="${q(sy(t))}" stroke="${t === 0 ? "#9CA1AD" : "#ECEEF2"}" stroke-width="${t === 0 ? 1.3 : 1}"/>`;
+    s += txt(ml - 7, sy(t) + 5, fmt(t, 2), { size: FS - 1, wt: 400, fill: "#51576A", anchor: "end" });
+  });
+  const stp = nmax <= 10 ? 1 : nmax / 5;
+  for (let r = 0; r <= nmax + 1e-9; r += stp) {
+    s += `<line x1="${q(sx(r))}" x2="${q(sx(r))}" y1="${mt + ph}" y2="${mt + ph + 5}" stroke="#9CA1AD"/>`;
+    s += txt(sx(r), mt + ph + 20, fmt(r, 0), { size: FS - 1, wt: 400, fill: "#51576A" });
+  }
+  s += txt(ml + pw_, mt + ph + 38, "round →", { size: FS + 1, fill: INK, anchor: "end" });
+  s += txt(ml - 8, mt - 12, S.plot, { size: 19, fill: INK, anchor: "end", fam: "serif" });
+  let d = ""; vals.forEach((v, r) => { d += (r ? "L" : "M") + q(sx(r)) + "," + q(sy(v)); });
+  s += `<g clip-path="url(#tclip)"><path d="${d}" fill="none" stroke="#2E7D4F" stroke-width="2.6" stroke-linejoin="round"/>`;
+  if (n <= 40) vals.forEach((v, r) => { s += `<circle cx="${q(sx(r))}" cy="${q(sy(v))}" r="3.6" fill="#2E7D4F"/>`; });
+  s += `<circle cx="${q(sx(n))}" cy="${q(sy(vals[n]))}" r="6.5" fill="${INK}" stroke="#fff" stroke-width="2"/></g>`;
+  s += txt(ml + pw_, mt - 12, `round ${n} · ${S.plot} = ${fmt(vals[n], 3)}`, { size: FS + 1, fill: INK, anchor: "end" });
+  if (fin.some(v => v > top * 1.05)) s += txt(ml + 22, mt - 12, "↑ off the chart", { size: FS, fill: AMBERT, anchor: "start" });
+  if (n === 0) s += txt(ml + pw_ / 2, mt + ph / 2, "each round adds a point", { size: FS + 1, wt: 400, fill: "#9CA1AD" });
+  svg.innerHTML = s;
+}
+
+// ------------------------------------------------------------------ examples table
+function renderExamples(partial) {
+  const n = S.nOut, m = S.nIn, nm = pnameH(S.sel);
+  const outStr = r => S.mode === "mse" ? r.y.map(v => fmt(v)).join(", ") : r.p.map(v => fmt(v, 3)).join(", ");
+  const gs = S.runs.map(r => gradOf(r, S.sel));
+  const foot = `<td colspan="${2 + m + (S.mode === "ce" ? 1 : n) + 1}" style="text-align:right">average</td><td><i>J</i> = ${fmt(S.J, 3)}</td><td class="sl">${fr("d<i>J</i>", "d" + nm)} = ${fmt(mean(gs), "g")}</td><td></td>`;
+  if (partial) {
+    S.runs.forEach((r, k) => {
+      const o = document.getElementById("out" + k), l = document.getElementById("los" + k), g = document.getElementById("slp" + k);
+      if (o) o.textContent = outStr(r);
+      if (l) l.innerHTML = `<b>${fmt(r.L, 3)}</b>`;
+      if (g) g.textContent = fmt(gs[k], "g");
+    });
+    const tf = document.getElementById("exfoot"); if (tf) tf.innerHTML = foot;
+    const th = document.getElementById("slphead"); if (th) th.innerHTML = `slope ${fr("d<i>L</i>", "d" + nm)}`;
+  } else {
+    let h = `<thead><tr><th>trace</th><th>#</th>${range(m).map(j => `<th>x${sb(j + 1)}</th>`).join("")}`;
+    if (S.mode === "ce") h += `<th>true class</th>`;
+    else h += range(n).map(k => `<th>t${n > 1 ? sb(k + 1) : ""}</th>`).join("");
+    h += `<th>${S.mode === "mse" ? "output y" : "output p"}</th><th>loss <i>L</i></th><th id="slphead">slope ${fr("d<i>L</i>", "d" + nm)}</th><th></th></tr></thead><tbody>`;
+    S.ex.forEach((e, r) => {
+      h += `<tr class="${r === S.cur ? "cur" : ""}" data-r="${r}"><td><input type="radio" name="curex" aria-label="Trace example ${r + 1}" ${r === S.cur ? "checked" : ""} data-r="${r}" data-f="cur"></td><td>${r + 1}</td>`;
+      h += range(m).map(j => `<td><input type="number" step="1" value="${e.x[j]}" data-r="${r}" data-f="x" data-k="${j}" aria-label="Example ${r + 1}, x${j + 1}"></td>`).join("");
+      if (S.mode === "mse") h += range(n).map(k => `<td><input type="number" step="1" value="${e.t[k]}" data-r="${r}" data-f="t" data-k="${k}" aria-label="Example ${r + 1}, target ${k + 1}"></td>`).join("");
+      else if (S.mode === "bce") h += range(n).map(k => `<td><select data-r="${r}" data-f="tb" data-k="${k}" aria-label="Example ${r + 1}, target ${k + 1}"><option value="0" ${e.tb[k] === 0 ? "selected" : ""}>0</option><option value="1" ${e.tb[k] === 1 ? "selected" : ""}>1</option></select></td>`).join("");
+      else h += `<td><select data-r="${r}" data-f="c" aria-label="Example ${r + 1}, true class">${range(n).map(k => `<option value="${k}" ${cls(e) === k ? "selected" : ""}>${cname(k)}</option>`).join("")}</select></td>`;
+      h += `<td id="out${r}">${outStr(S.runs[r])}</td><td id="los${r}"><b>${fmt(S.runs[r].L, 3)}</b></td><td class="sl" id="slp${r}">${fmt(gs[r], "g")}</td>`;
+      h += `<td><button class="xbtn" data-r="${r}" data-f="del" aria-label="Remove example ${r + 1}" ${S.ex.length <= 1 ? "disabled" : ""}>×</button></td></tr>`;
+    });
+    $("#extab").innerHTML = h + `</tbody><tfoot><tr id="exfoot">${foot}</tr></tfoot>`;
+  }
+  const Ls = S.runs.map(r => fmt(r.L, 3));
+  $("#jline").innerHTML = `<i>J</i> = average of the losses = (${Ls.join(" + ")}) / ${Ls.length} = <span class="big">${fmt(S.J, 3)}</span>`;
+}
+
+// ------------------------------------------------------------------ master render
+function render(o = {}) {
+  compute();
+  renderToolbar();
+  renderSteps();
+  renderStage(o.remeasure);
+  renderNudge();
+  renderExamples(o.partial);
+  renderTrain();
+}
+
+// ------------------------------------------------------------------ events
+function setSize(which, d) {
+  const lim = { nIn: [1, MAXI], nHid: [1, MAXH], nOut: [S.mode === "ce" ? 2 : 1, MAXO] }[which];
+  manual();
+  S[which] = Math.max(lim[0], Math.min(lim[1], S[which] + d));
+  if (which === "nOut") S.outBeforeCE = null;
+  fixSel(); pickDefault(); render();
+}
+function fixSel() {
+  if (!plist().some(s => pkey(s) === pkey(S.sel))) { S.sel = { m: "W1", i: 0, j: 0 }; S.home = getv(S.sel); }
+  if (S.step === "f4" && !act()) S.step = "f3";
+}
+$("#inDec").onclick = () => setSize("nIn", -1); $("#inInc").onclick = () => setSize("nIn", 1);
+$("#hidDec").onclick = () => setSize("nHid", -1); $("#hidInc").onclick = () => setSize("nHid", 1);
+$("#outDec").onclick = () => setSize("nOut", -1); $("#outInc").onclick = () => setSize("nOut", 1);
+$("#lossSel").onchange = e => {
+  const m = e.target.value;
+  if (m === "ce" && S.nOut < 2) { S.outBeforeCE = S.nOut; S.nOut = 3; }
+  else if (S.mode === "ce" && m !== "ce" && S.outBeforeCE != null) { S.nOut = S.outBeforeCE; S.outBeforeCE = null; }
+  manual(); S.mode = m; fixSel(); pickDefault(); render();
+};
+$("#resetBtn").onclick = () => { stopPlay(); reset(); pickDefault(); pselKey = null; render({ remeasure: true }); };
+$("#randBtn").onclick = () => { manual(); S.seed += 1; Object.assign(S, netFrom(S.seed)); pickDefault(); render({ remeasure: true }); };
+$("#laBtn").onclick = () => { S.la = !S.la; render({ remeasure: true }); };
+$("#steps").addEventListener("click", e => {
+  const b = e.target.closest("button[data-step]"); if (!b) return;
+  S.step = b.dataset.step; render();
+});
+$("#nextBtn").onclick = () => { go(1); render(); };
+$("#prevBtn").onclick = () => { go(-1); render(); };
+function go(d) {
+  const L = seq(), i = Math.max(0, L.indexOf(S.step));
+  if (d > 0 && S.step === "upd") { stopPlay(); runRounds(1); return; }   // take the step: the next round starts
+  S.step = L[Math.max(0, Math.min(L.length - 1, i + d))];
+}
+document.addEventListener("keydown", e => {
+  if (e.target.closest("input, select, textarea")) return;
+  if (e.key === "ArrowRight") { go(1); render(); }
+  else if (e.key === "ArrowLeft") { go(-1); render(); }
+});
+function selectParam(k) { S.sel = unkey(k); S.home = getv(S.sel); render(); }
+function onPick(e) { const t = e.target.closest("[data-p]"); if (t) selectParam(t.dataset.p); }
+$("#net").addEventListener("pointerdown", onPick);     // on press, not click: while Play runs the diagram is redrawn
+$("#cards").addEventListener("pointerdown", onPick);   // every round, so a press and its release rarely hit the same element
+function hl(e, on) {
+  const t = e.target.closest("[data-p]"); if (!t) return;
+  document.querySelectorAll(`[data-p="${t.dataset.p}"]`).forEach(n => n.classList.toggle("hl", on));
+}
+for (const id of ["#net", "#cards"]) {
+  $(id).addEventListener("mouseover", e => hl(e, true));
+  $(id).addEventListener("mouseout", e => hl(e, false));
+}
+$("#psel").onchange = e => selectParam(e.target.value);
+function slide(v) { manual(); setv(S.sel, r1(+v)); render({ partial: true }); }   // the slider moves in tenths
+function nudge(dir, d) {                              // one step up or down, landing on a whole number of steps
+  const lo = r1(S.home - SPAN), hi = r1(S.home + SPAN), v = getv(S.sel);
+  let t = dir > 0 ? Math.floor(v / d + 1e-6) + 1 : Math.ceil(v / d - 1e-6) - 1;
+  t = Math.max(lo, Math.min(hi, r2(t * d)));
+  if (Math.abs(t - v) < 1e-9) return;
+  manual(); setv(S.sel, t); render({ partial: true });
+}
+for (const id of ["#pminus", "#pplus", "#mbMinus", "#mbPlus"]) $(id).onclick = e => nudge(+e.currentTarget.dataset.d, 0.01);   // − / + fine-tune
+for (const id of ["#pslider", "#mbSlider"]) $(id).addEventListener("keydown", e => {                                     // arrow keys: tenths, like dragging
+  const d = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
+  if (d) { e.preventDefault(); nudge(d, 0.1); }
+});
+$("#pslider").addEventListener("input", e => slide(e.target.value));
+$("#mbSlider").addEventListener("input", e => slide(e.target.value));
+$("#phome").onclick = () => { manual(); setv(S.sel, S.home); render({ partial: true }); };
+function setPlot(m) { if (S.plot !== m) { manual(); S.plot = m; } render({ partial: true }); }
+$("#modeL").onclick = () => setPlot("L");
+$("#modeJ").onclick = () => setPlot("J");
+$("#tEta").onchange = e => { S.eta[S.plot] = +e.target.value; render({ partial: true }); };
+$("#tOne").onclick = () => { stopPlay(); runRounds(1); render({ partial: true }); };
+$("#tTen").onclick = () => { stopPlay(); runRounds(10); render({ partial: true }); };
+$("#tPlay").onclick = () => {
+  if (S.playing) { stopPlay(); render({ partial: true }); return; }
+  S.playing = true; S.stopWhy = null; playTick();
+};
+$("#tBack").onclick = () => {
+  stopPlay();
+  if (S.log) { Object.assign(S, S.log.start); S.log = null; S.stopWhy = null; }
+  S.step = "fall"; render({ partial: true });
+};
+$("#plot").addEventListener("pointermove", e => { if (e.target.id === "phit" || e.target.closest("#hov")) hover(e); });
+$("#plot").addEventListener("pointerleave", () => { const h = $("#hov"); if (h) h.innerHTML = ""; });
+$("#plot").addEventListener("click", e => {
+  if (e.target.id !== "phit" && !e.target.closest("#hov")) return;
+  const t = hover(e); if (t != null) { manual(); setv(S.sel, t); render({ partial: true }); hover(e); }
+});
+const extab = $("#extab");
+extab.addEventListener("input", e => {
+  const el = e.target, r = +el.dataset.r, f = el.dataset.f; if (el.tagName !== "INPUT" || el.type !== "number") return;
+  const v = parseFloat(el.value); if (!isFinite(v)) return;
+  manual(); S.ex[r][f][+el.dataset.k] = v; render({ partial: true });
+});
+extab.addEventListener("change", e => {
+  const el = e.target, r = +el.dataset.r, f = el.dataset.f;
+  if (f === "tb") { manual(); S.ex[r].tb[+el.dataset.k] = +el.value; render({ partial: true }); }
+  else if (f === "c") { manual(); S.ex[r].c = +el.value; render({ partial: true }); }
+  else if (f === "cur") { if (S.plot === "L") manual(); S.cur = r; render(); }
+});
+extab.addEventListener("click", e => {
+  const b = e.target.closest("button[data-f=del]");
+  if (b) {
+    manual(); const r = +b.dataset.r; S.ex.splice(r, 1);
+    if (S.cur > r || S.cur >= S.ex.length) S.cur = Math.max(0, S.cur - 1);
+    render(); return;
+  }
+  if (e.target.closest("input, select, button")) return;
+  const tr_ = e.target.closest("tr[data-r]"); if (tr_) { if (S.plot === "L") manual(); S.cur = +tr_.dataset.r; render(); }
+});
+$("#addEx").onclick = () => { manual(); S.ex.push(newEx(S.ex.length)); render(); };
+
+// the mini bar shows only when the nudge panel is off screen
+try {
+  const io = new IntersectionObserver(es => { $("#minibar").hidden = es[0].isIntersecting; }, { threshold: 0.2 });
+  io.observe($("#plot"));
+} catch (_) { /* no observer: the bar stays hidden */ }
+
+// redraw when the space changes
+let rz = null;
+try {
+  const ro = new ResizeObserver(() => { cancelAnimationFrame(rz); rz = requestAnimationFrame(() => { renderStage(false); drawPlot(); renderTrain(); }); });
+  ro.observe($("#stagewrap")); ro.observe($("#nudge"));
+} catch (_) { window.addEventListener("resize", () => { renderStage(false); drawPlot(); }); }
+
+pickDefault();
+render({ remeasure: true });
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => render({ remeasure: true }));
+})();
+</script>
+
+</body></html>

@@ -9,6 +9,8 @@ Ten sessions from the fundamentals of neural networks to today's AI agents, by D
 | `index.html` | The page: sessions, topics, apps, notebooks, videos and papers |
 | `slides/` | The slides of each session (PDF) |
 | `worksheets/` | The worksheet of each session and its answer key (PDF) |
-| `assets/` | Pictures and fonts used by the page |
+| `apps/` | Two interactive apps: the Neural Network Tracer and the Handwritten Digit Network Trainer |
+| `notebooks/` | The two PyTorch notebooks, with their outputs |
+| `assets/` | Pictures, fonts and the animation used by the page |
 
 Session 10 is partially based on [Stanford CME 295](https://cme295.stanford.edu/) by Afshine and Shervine Amidi.
