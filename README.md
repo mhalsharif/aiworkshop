@@ -13,4 +13,4 @@ Ten sessions from the fundamentals of neural networks to today's AI agents, by D
 | `notebooks/` | The two PyTorch notebooks, with their outputs |
 | `assets/` | Pictures, fonts and the animation used by the page |
 
-Session 10 is partially based on [Stanford CME 295](https://cme295.stanford.edu/) by Afshine and Shervine Amidi.
+The visual approach to the base model (sessions 5 to 7) was inspired by Grant Sanderson's explanations at [3Blue1Brown](https://www.3blue1brown.com/). Session 10 draws in part on [Stanford CME 295](https://cme295.stanford.edu/) by Afshine and Shervine Amidi. Sources are given on the slides.
