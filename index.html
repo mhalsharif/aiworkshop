@@ -55,6 +55,8 @@ a:hover { text-decoration-thickness: 2px; }
 .cover h1 { font-size: clamp(3rem, 5.6vw, 5.125rem); line-height: 1; letter-spacing: -.012em; }
 .sub { margin-top: 12px; font: 400 clamp(1.5rem, 2.5vw, 2.25rem)/1.2 var(--serif); color: #ffc163; }
 .name { margin-top: 20px; font-size: 1.25rem; font-weight: 700; }
+.name a { color: inherit; text-decoration-color: rgba(255,255,255,.38); text-underline-offset: .24em; transition: text-decoration-color .15s; }
+.name a:hover { text-decoration-color: #ffc163; text-decoration-thickness: 1px; }
 .aff { margin-top: 2px; font-size: 1.125rem; color: #b9d6e1; }
 .nb { white-space: nowrap; }
 .aim { font-size: 1.1875rem; line-height: 1.5; color: #e2eef3; max-width: 34em; }
@@ -195,7 +197,7 @@ a.ans { color: var(--amber-ink); }
       <div>
         <h1>AI Workshop</h1>
         <p class="sub">From Neurons to Agents</p>
-        <p class="name">Dr. Muhammad Alsharif</p>
+        <p class="name"><a href="https://mhalsharif.github.io/">Dr. Muhammad Alsharif</a></p>
         <p class="aff">King Abdulaziz University</p>
         <p class="aim">The goal is to get up to date with AI research by starting from the fundamentals.</p>
         <p class="aim">Ten sessions go from a neural network small enough to compute by hand, through GPT, to the models that follow instructions, reason step by step and use tools.</p>
